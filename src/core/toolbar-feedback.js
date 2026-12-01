@@ -2,7 +2,9 @@
 export function toolbarFeedback(result, language, failed = false) {
   const en = language === 'en';
   if (failed) return en ? 'TabPilot: Action failed. Try again.' : 'TabPilot：操作失败，请重试。';
-  const parts = [en ? 'TabPilot: Sync complete' : 'TabPilot：同步完成'];
+  const parts = [result.action === 'organizeByRules'
+    ? (en ? 'TabPilot: Tabs organized' : 'TabPilot：整理完成')
+    : (en ? 'TabPilot: Sync complete' : 'TabPilot：同步完成')];
   const actions = {
     syncRuleCollapse: en ? 'collapsed by rule' : '按规则折叠',
     syncCollapseInactive: en ? 'collapsed inactive groups' : '折叠非活动标签页群组',

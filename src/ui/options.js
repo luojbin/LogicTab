@@ -1991,7 +1991,7 @@ function renderGlobalDetail() {
 
   const actionHint = document.createElement('p');
   actionHint.className = 'hint small';
-  actionHint.textContent = '查找重复标签会检查所有非隐私普通窗口，折叠只影响当前窗口。';
+  actionHint.textContent = '同步和按规则整理覆盖所有窗口；按规则整理允许跨组移动，未匹配标签保持原归属。查找重复标签只检查非隐私普通窗口，折叠只影响当前窗口。';
   const orderField = createGlobalSwitch('标签页群组前置', state.groupsFirst, (checked) => {
     state.groupsFirst = checked;
     syncDirtyState();

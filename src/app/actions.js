@@ -30,10 +30,10 @@ function buildGroupPatch(group, rule) {
 
 /**
  * @param {object} rule 命中的规则，其 name / color / tabGroup.collapsed 决定分组属性
- * @param {object} tab 触发事件的标签页，始终会被归组
+ * @param {object} tab 触发事件的标签页，默认保留其在其他群组中的归属
  * @param {Array<object>} [companions] 同一规则下要一起归组的其他标签页
  */
-async function applyRule(rule, tab, companions) {
+async function applyRule(rule, tab, companions, options = {}) {
   if (!tabGroupEnabled(rule)) return { ok: true, skipped: true, reason: 'tab-group-disabled', tabIds: [] };
   const groupOptions = normalizeTabGroup(rule);
   const groupName = nameOf(rule);
@@ -48,6 +48,9 @@ async function applyRule(rule, tab, companions) {
   const currentTabs = await browser.tabs.query({ windowId });
   const current = currentTabs.find(item => item.id === tab.id);
   if (!current) return { ok: true, skipped: true, reason: 'tab-gone', tabIds: [] };
+  if (Number.isInteger(current.groupId) && current.groupId >= 0 && current.groupId !== existing?.id && options.includeGrouped !== true) {
+    return { ok: true, skipped: true, reason: 'already-grouped', tabIds: [] };
+  }
   const tabIds = existing && current.groupId === existing.id ? [] : [current.id];
   const companionIds = new Set((companions || []).map(item => item?.id));
   for (const other of currentTabs) {
@@ -97,7 +100,7 @@ async function applyRule(rule, tab, companions) {
 /**
  * @param {object} rule 命中的规则
  * @param {object} tab 触发事件的标签页
- * @param {{tabs?: Array, tabIds?: number[]}} [context] 需要一起归组的候选标签
+ * @param {{tabs?: Array, tabIds?: number[], includeGrouped?: boolean}} [context] 候选标签及是否显式允许跨组
  */
 async function apply(rule, tab, context) {
   if (!rule || !tab) return [{ ok: false, error: '缺少规则或标签页信息' }];
@@ -123,7 +126,7 @@ async function apply(rule, tab, context) {
     : [];
 
   try {
-    return [await applyRule(rule, tab, companions)];
+    return [await applyRule(rule, tab, companions, ctx)];
   } catch (err) {
     return [{ ok: false, error: String((err && err.message) || err) }];
   }

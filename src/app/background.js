@@ -322,6 +322,7 @@ async function syncAll(options) {
         }
         const results = await Actions.apply(matched.rule, tab, {
           tabs: windowTabs,
+          includeGrouped,
           tabIds: matched.minTabs > 1 ? matched.tabIds : [tab.id]
         });
         automaticGroupsNamed(results, windowId, matched.rule.name);
@@ -414,7 +415,7 @@ async function collapseGroups(mode, config, windowId) {
 }
 
 /**
- * 点击工具栏图标的入口：先同步，再按全局配置里的 clickAction 决定是否折叠。
+ * 点击工具栏图标的入口：普通同步保留已有归属，显式整理允许跨组；折叠动作在同步后执行。
  * 同步和以前一样覆盖所有窗口；折叠只影响点击时所在的窗口。
  */
 async function handleToolbarClick(tab, requestedAction) {
@@ -422,7 +423,8 @@ async function handleToolbarClick(tab, requestedAction) {
   const action = requestedAction ?? Store.normalizeClickAction(config.clickAction);
   // 重命名和动作菜单由 popup 展示，不能误走同步 / 折叠分支。
   if (!SYNC_ACTIONS.includes(action)) throw new Error('Unsupported sync action');
-  const stats = await syncAll();
+  const stats = await syncAll({ includeGrouped: action === 'organizeByRules' });
+  if (action === 'organizeByRules') return { ...stats, action };
   if (action === 'sync') return stats;
 
   const windowId = tab && typeof tab.windowId === 'number' ? tab.windowId : undefined;

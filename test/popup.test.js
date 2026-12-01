@@ -174,3 +174,15 @@ for (const fromMenu of [false, true]) {
     assert.equal(f.closed, 0);
   });
 }
+
+test('按规则整理可作为默认图标动作，或从动作菜单明确请求', async () => {
+  const defaults = fixture();
+  await defaults.run({ clickAction: 'organizeByRules' });
+  assert.deepEqual(defaults.messages.at(-1), { type: 'toolbar-execute', windowId: 7 });
+  const menu = fixture();
+  await menu.run({ clickAction: 'actionMenu' });
+  const organize = menu.elements.actionMenu.children.find(button => button.textContent === '按规则整理标签页');
+  assert.ok(organize);
+  await organize.handlers.click();
+  assert.deepEqual(menu.messages.at(-1), { type: 'toolbar-execute', windowId: 7, action: 'organizeByRules' });
+});

@@ -11,5 +11,7 @@ test('工具栏提示：中英、折叠和失败结果', () => {
     assert.match(message, /1 failed/);
   }
   assert.match(toolbarFeedback({}, 'en', true), /Action failed/);
+  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'zh'), 'TabPilot：整理完成');
+  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'en'), 'TabPilot: Tabs organized');
 });
 

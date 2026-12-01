@@ -811,7 +811,8 @@ test('自动折叠：后台标签组内导航不折叠，组外进入才折叠',
     state.tabsByWindow={1:[tab]};
     listeners.updated[0](1,{url:tab.url},tab);
     await Background.flush();
-    assert.deepEqual(state.updateCalls,groupId === 42 ? [] : [{id:42,patch:{collapsed:true}}]);
+    assert.deepEqual(state.updateCalls,groupId === -1 ? [{id:42,patch:{collapsed:true}}] : []);
+    if (groupId === 8) assert.equal(state.groupCalls.length, 0, '其他群组中的标签不会被自动拉走');
   }
 });
 
@@ -1267,4 +1268,51 @@ test('已有群组改名：切换标签后解除保护，无需依赖命名停�
   state.tabsByWindow = {};
   await listeners.groupRemoved[0](group);
   await Background.flushWindowOrder();
+});
+
+test('按规则整理图标动作允许跨组移动，未匹配、关闭群组或阈值不足的标签保留原归属', async () => {
+  reset();
+  state.storedConfig = { ...configWith([
+    rule(),
+    rule({ id: 'disabled', name: '不建组', patterns: ['https://disabled.example/*'], tabGroup: { enabled: false } }),
+    rule({ id: 'threshold', name: '需两个标签', patterns: ['https://rare.example/*'], minTabs: 2 })
+  ]), clickAction: 'organizeByRules', language: 'zh' };
+  const tabs = [
+    { id: 1, windowId: 1, groupId: 99, url: 'http://localhost:3000/work' },
+    { id: 2, windowId: 1, groupId: 99, url: 'https://unmatched.example/' },
+    { id: 3, windowId: 1, groupId: 99, url: 'https://disabled.example/' },
+    { id: 4, windowId: 1, groupId: 99, url: 'https://rare.example/' }
+  ];
+  state.tabsByWindow = { 1: tabs };
+  state.existingGroups = [{ id: 42, title: '开发', color: 'green', collapsed: false, windowId: 1 },
+    { id: 99, title: '临时群组', color: 'blue', windowId: 1 }];
+  await withGroupPositionUpdates(async () => {
+    const sender = { url: browser.runtime.getURL('src/ui/popup.html') };
+    const response = await sendMessage({ type: 'toolbar-execute', windowId: 1 }, sender);
+    assert.equal(response.ok, true);
+    assert.equal(response.result.action, 'organizeByRules');
+    assert.match(response.text, /整理完成/);
+    assert.deepEqual(state.groupCalls, [{ tabIds: [1], groupId: 42 }]);
+    assert.deepEqual(tabs.map(tab => tab.groupId), [42, 99, 99, 99]);
+    assert.deepEqual(state.ungroupCalls, []);
+  });
+});
+
+test('刷新和导航保留手动群组，延迟期间才被手动归组的标签也不跨组移动', async () => {
+  for (const exists of [false, true]) {
+    reset();
+    state.storedConfig = configWith([rule()]);
+    state.existingGroups = [{ id: 99, title: '手动', windowId: 1 }];
+    if (exists) state.existingGroups.push({ id: 42, title: '开发', windowId: 1 });
+    const current = { id: 1, windowId: 1, groupId: 99, url: 'http://localhost:3000/work' };
+    state.tabsByWindow = { 1: [current] };
+    // 事件快照是游离标签，处理时已在手动组；以最新状态为准。
+    listeners.updated[0](1, { status: 'complete' }, { ...current, groupId: -1 });
+    await Background.flush();
+    assert.equal(state.groupCalls.length, 0);
+    assert.equal(state.updateCalls.length, 0);
+    listeners.updated[0](1, { url: current.url }, current);
+    await Background.flush();
+    assert.equal(state.groupCalls.length, 0);
+  }
 });

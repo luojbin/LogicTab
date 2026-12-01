@@ -83,6 +83,7 @@ const EN = {
 
   '标签页重命名': 'Rename tab',
   '查找重复标签': 'Find duplicate tabs',
+  '按规则整理标签页': 'Organize tabs by rules',
   '正在查找重复标签…': 'Looking for duplicate tabs…',
   '没有找到重复网页。': 'No duplicate pages found.',
   '{urls} 个重复网址，共 {tabs} 个标签页': 'Repeated URLs ({urls}) · Open copies ({tabs})',
@@ -94,7 +95,7 @@ const EN = {
   '无法读取标签页或标签组，请重新打开面板。': 'Could not read tabs or tab groups. Reopen the popup to try again.',
   '标签页已变化或无法切换，请重新打开面板。': 'The tab has changed or could not be focused. Reopen the popup to refresh the list.',
   '弹出动作菜单': 'Show action menu',
-  '查找重复标签会检查所有非隐私普通窗口，折叠只影响当前窗口。': 'Duplicate search covers all regular, non-private windows. Collapsing affects only the current window.',
+  '同步和按规则整理覆盖所有窗口；按规则整理允许跨组移动，未匹配标签保持原归属。查找重复标签只检查非隐私普通窗口，折叠只影响当前窗口。': 'Sync and organize cover all windows. Organizing can move tabs between groups; unmatched tabs keep their groups. Duplicate search covers regular, non-private windows. Collapsing affects only the current window.',
 
   '规则已删除；页面暂时无法更新，请确认网站访问权限并刷新页面。': 'Rule deleted, but the page could not be updated. Check website access permissions and reload the page.',
   '前往配置页': 'Settings',
