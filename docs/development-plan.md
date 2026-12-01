@@ -32,7 +32,7 @@
 | 移除全局启停 | 删除 UI、运行时暂停判断和暂停反馈；旧 globalEnabled 字段读取/导入时丢弃，保留单条规则启停 |
 | 追加导入 | 只追加 rules，忽略文件全局设置；名称冲突使用“-导入”及递增后缀，id 冲突重建；确认后保存同步 |
 
-配置字段默认值：`language=auto`、`clickAction=sync`、`autoUpdateGroupRules=true`、`showActionResult=true`、`groupsFirst=false`；组内字段 `rules[].strictMode=false`。版本号不带 beta 后缀，不使用 version_name。
+配置字段默认值：`language=auto`、`clickAction=actionMenu`、`autoUpdateGroupRules=true`、`showActionResult=true`、`groupsFirst=true`；组内字段 `rules[].strictMode=false`。版本号不带 beta 后缀，不使用 version_name。
 
 ## 验证状态
 

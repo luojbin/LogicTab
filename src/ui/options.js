@@ -1,6 +1,7 @@
 import { COLOR_LABEL_SETS, customTheme } from '../core/color-themes.js';
 import { applyTitleRuleFragment } from '../core/ai-title-rules.js';
 import { openTitleRuleDialog } from './ai-title-dialog.js';
+import { openConfigImportDialog } from './config-import-dialog.js';
 import { openEdgeWorkspaceDialog } from './edge-workspace-dialog.js';
 import { BUILD_COLOR_LABEL_SET } from '../platform/build-target.js';
 import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
@@ -71,7 +72,7 @@ const GLOBAL_TITLE_ID = '__global-title__';
 /** 有未保存修改时禁止导出，提示文案在按钮提示与状态栏共用。 */
 const UNSAVED_EXPORT_HINT = '有未保存的修改，请先「保存并同步」或「放弃修改」再导出。';
 
-let state = { clickAction: 'sync', language: 'auto', groupsFirst: false, autoUpdateGroupRules: true, showActionResult: true, rules: [], selectedId: null };
+let state = { clickAction: Store.DEFAULT_CLICK_ACTION, language: 'auto', groupsFirst: true, autoUpdateGroupRules: true, showActionResult: true, rules: [], selectedId: null };
 let savedSnapshot = '';
 let externalConfigChanged = false;
 let busy = false;
@@ -2038,12 +2039,23 @@ function renderGlobalDetail() {
   configBlock.className = 'fieldset global-config';
   const configTitle = document.createElement('h3');
   configTitle.textContent = '配置管理';
-  const configHint = document.createElement('p');
-  configHint.className = 'hint small';
-  configHint.textContent = '导出已保存的配置，或选择替换导入、仅追加规则组。';
-  const actions = document.createElement('div');
-  actions.className = 'global-actions';
-
+  const row = (title, description, buttons) => {
+    const item = document.createElement('div');
+    item.className = 'config-management-row';
+    const content = document.createElement('div');
+    content.className = 'config-management-description';
+    const name = document.createElement('h4');
+    name.textContent = title;
+    const hint = document.createElement('p');
+    hint.className = 'hint small';
+    hint.textContent = description;
+    content.append(name, hint);
+    const actions = document.createElement('div');
+    actions.className = 'config-management-actions';
+    actions.append(...buttons);
+    item.append(content, actions);
+    return item;
+  };
   const exportButton = document.createElement('button');
   exportButton.type = 'button';
   exportButton.className = 'export-config';
@@ -2053,62 +2065,13 @@ function renderGlobalDetail() {
 
   const importButton = document.createElement('button');
   importButton.type = 'button';
-  importButton.textContent = '导入 JSON…';
-  importButton.title = '从 JSON 文件导入配置，校验通过后替换当前配置并同步';
-
-  const appendButton = document.createElement('button');
-  appendButton.type = 'button';
-  appendButton.textContent = '追加导入…';
-  appendButton.title = '仅追加文件中的规则组，保留当前全局设置';
-  let importMode = 'replace';
-  const fileInput = document.createElement('input');
-  fileInput.type = 'file';
-  fileInput.accept = 'application/json,.json';
-  fileInput.hidden = true;
-  fileInput.addEventListener('change', () => {
-    const file = fileInput.files && fileInput.files[0];
-    fileInput.value = '';
-    if (!file || busy) return;
-    const mode = importMode;
-    file
-      .text()
-      .then((value) => mode === 'append' ? appendFromText(value, file.name) : importFromText(value, file.name))
-      .catch((err) => setStatus('error', `读取文件失败：${String(err)}`));
-  });
-  importButton.addEventListener('click', () => { importMode = 'replace'; fileInput.click(); });
-  appendButton.addEventListener('click', () => { importMode = 'append'; fileInput.click(); });
-
-  const pasteButton = document.createElement('button');
-  pasteButton.type = 'button';
-  pasteButton.textContent = '粘贴 JSON…';
-  pasteButton.setAttribute('aria-controls', 'paste-config');
-  pasteButton.setAttribute('aria-expanded', 'false');
-
-  const pasteForm = document.createElement('form');
-  pasteForm.id = 'paste-config';
-  pasteForm.hidden = true;
-  pasteForm.innerHTML = `
-    <label class="field">配置 JSON
-      <textarea rows="8" spellcheck="false" required></textarea>
-    </label>
-    <div class="status" role="status"></div>
-    <div class="ai-title-footer">
-      <button type="submit" value="append" class="primary">追加规则组</button>
-      <button type="submit" value="replace">替换全部配置</button>
-    </div>`;
-  const pastedText = pasteForm.querySelector('textarea');
-  const pasteStatus = pasteForm.querySelector('[role="status"]');
-  pasteButton.addEventListener('click', () => {
-    pasteForm.hidden = !pasteForm.hidden;
-    pasteButton.setAttribute('aria-expanded', String(!pasteForm.hidden));
-    if (!pasteForm.hidden) pastedText.focus();
-  });
-  pastedText.addEventListener('input', () => { pasteStatus.textContent = ''; });
-  pasteForm.addEventListener('submit', importPastedConfig);
+  importButton.textContent = '导入配置…';
+  importButton.addEventListener('click', () => openConfigImportDialog(importPastedConfig));
 
   const resetButton = document.createElement('button');
   resetButton.type = 'button';
   resetButton.textContent = '恢复默认';
+  resetButton.className = 'config-reset';
   resetButton.title = '删除已保存的配置，回到内置默认规则';
   resetButton.addEventListener('click', () => {
     reset().catch((err) => setStatus('error', `恢复默认失败：${String(err)}`));
@@ -2116,9 +2079,9 @@ function renderGlobalDetail() {
 
   const workspaceButton = document.createElement('button');
   workspaceButton.type = 'button';
-  workspaceButton.textContent = '从已打开的标签页生成配置…';
+  workspaceButton.textContent = '生成配置…';
   workspaceButton.addEventListener('click', openEdgeWorkspaceDialog);
-  actions.append(exportButton, importButton, appendButton, pasteButton, workspaceButton, resetButton, fileInput);
+
 
   // 有未保存的修改时导出不可用，提示先保存或放弃
   const exportBlocked = document.createElement('p');
@@ -2126,12 +2089,11 @@ function renderGlobalDetail() {
   exportBlocked.textContent = UNSAVED_EXPORT_HINT;
   exportBlocked.hidden = true;
 
-  configBlock.append(configTitle, configHint, actions, exportBlocked, pasteForm);
-
-  const future = document.createElement('p');
-  future.className = 'hint small';
-  future.textContent = '以后可以在这里增加更多全局选项。';
-  configBlock.append(future);
+  const backup = row('导入与导出', '备份已保存的配置，或从文件、粘贴的 JSON 导入。', [exportButton, importButton]);
+  backup.querySelector('.config-management-description').append(exportBlocked);
+  configBlock.append(configTitle, backup,
+    row('AI 生成配置', '根据已打开的标签页生成提示词，让 AI 帮你规划规则组。', [workspaceButton]),
+    row('重置配置', '恢复内置规则与默认设置。', [resetButton]));
 
   body.append(configBlock);
 
@@ -2363,7 +2325,7 @@ function editableRule(rule) {
 
 function applyConfig(config) {
   externalConfigChanged = false;
-  state.groupsFirst = config.groupsFirst === true;
+  state.groupsFirst = config.groupsFirst !== false;
   state.autoUpdateGroupRules = config.autoUpdateGroupRules !== false;
   state.showActionResult = config.showActionResult !== false;
   state.customColorThemes = Store.clone(config.customColorThemes || []);
@@ -2394,7 +2356,7 @@ async function importPastedConfig(event) {
     setStatus(kind, message, details, target);
   };
   try {
-    await runImport(fenced ? fenced[1] : text, t('粘贴的 JSON'), reportIssue);
+    return await runImport(fenced ? fenced[1] : text, form.dataset?.importLabel || t('粘贴的 JSON'), reportIssue);
   } catch (err) {
     reportIssue('error', '粘贴导入失败。', [String(err)]);
   }
@@ -2444,6 +2406,7 @@ async function appendFromText(text, label, reportIssue = setStatus) {
     const stats = await sendSync();
     if (stats) setStatus('ok', t('追加导入成功，已保存并同步。'));
     else setStatus('warn', t('追加导入已保存，但同步失败，请稍后重试。'));
+    return true;
   } catch (err) {
     reportIssue('error', '追加导入失败。', [String(err)]);
   } finally {
@@ -2473,7 +2436,7 @@ async function importFromText(text, label, reportIssue = setStatus) {
   busy = true;
   syncDirtyState();
   try {
-    await persist('导入');
+    return await persist('导入');
   } finally {
     busy = false;
     syncDirtyState();
@@ -2496,7 +2459,7 @@ async function load() {
   externalConfigChanged = false;
 
   state = {
-    groupsFirst: config.groupsFirst === true,
+    groupsFirst: config.groupsFirst !== false,
     autoUpdateGroupRules: config.autoUpdateGroupRules !== false,
     showActionResult: config.showActionResult !== false,
     customColorThemes: Store.clone(config.customColorThemes || []),

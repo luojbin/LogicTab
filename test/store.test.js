@@ -360,13 +360,13 @@ test('clickAction：同步、重命名及动作菜单取值均可通过校验，
   assert.match(result.errors.join('\n'), /clickAction/);
 });
 
-test('clickAction：缺省或未知值回退到 sync，构建配置会补上默认值', () => {
+test('clickAction：缺省或未知值回退到动作菜单，构建配置会补上默认值', () => {
   const legacy = validConfig();
   delete legacy.clickAction;
   assert.equal(validateConfig(legacy).ok, true, '旧配置没有该字段也能读取');
 
-  assert.equal(normalizeClickAction(undefined), 'sync');
-  assert.equal(normalizeClickAction('collapseEverything'), 'sync');
+  assert.equal(normalizeClickAction(undefined), 'actionMenu');
+  assert.equal(normalizeClickAction('collapseEverything'), 'actionMenu');
   assert.equal(normalizeClickAction('syncCollapseAll'), 'syncCollapseAll');
 
   const built = buildConfigFromRules(
@@ -374,7 +374,7 @@ test('clickAction：缺省或未知值回退到 sync，构建配置会补上默�
     'syncCollapseAll'
   );
   assert.equal(built.clickAction, 'syncCollapseAll');
-  assert.equal(buildConfigFromRules( []).clickAction, 'sync');
+  assert.equal(buildConfigFromRules( []).clickAction, 'actionMenu');
 });
 
 test('language：auto / zh / en 通过校验，未知值被拒绝', () => {
@@ -405,16 +405,18 @@ test('language：缺省或未知值回退到 auto，构建配置会写入默认�
   assert.equal(buildConfigFromRules( []).language, 'auto');
 });
 
-test('groupsFirst：缺省关闭，校验布尔值并保留配置往返', () => {
+test('groupsFirst：缺省开启，校验布尔值并保留配置往返', () => {
   const config = validConfig();
   delete config.groupsFirst;
   assert.equal(validateConfig(config).ok, true);
-  assert.equal(buildConfigFromRules( []).groupsFirst, false);
+  assert.equal(buildConfigFromRules( []).groupsFirst, true);
   config.groupsFirst = 'true';
   assert.equal(validateConfig(config).ok, false);
   config.groupsFirst = true;
   assert.equal(parseConfigText(JSON.stringify(config)).config.groupsFirst, true);
   assert.equal(buildConfigFromRules( [], 'sync', 'auto', true).groupsFirst, true);
+  assert.equal(buildConfigFromRules([], 'sync', 'auto', false).groupsFirst, false, '保留明确关闭的前置开关');
+  assert.equal(buildConfigFromRules([], 'sync').clickAction, 'sync', '保留明确选择的仅同步');
 });
 
 test('全局提示开关：默认开启、兼容缺省、校验类型并保留导入导出', () => {

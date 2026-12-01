@@ -6,6 +6,23 @@
  */
 
 const EN = {
+  '导入与导出': 'Import and export',
+  '备份已保存的配置，或从文件、粘贴的 JSON 导入。': 'Back up saved settings, or import a file or pasted JSON.',
+  '导入配置…': 'Import config…',
+  '导入配置': 'Import config',
+  'AI 生成配置': 'Generate config with AI',
+  '根据已打开的标签页生成提示词，让 AI 帮你规划规则组。': 'Create a prompt from open tabs and let an AI help plan rule groups.',
+  '生成配置…': 'Generate config…',
+  '重置配置': 'Reset config',
+  '恢复内置规则与默认设置。': 'Restore built-in rules and default settings.',
+  '选择 JSON 文件，或将 JSON 内容及完整代码块粘贴到下方。': 'Choose a JSON file, or paste JSON or a complete code block below.',
+  '选择 JSON 文件…': 'Choose JSON file…',
+  '导入方式': 'Import mode',
+  '替换规则组和全局设置。执行前会再次确认。': 'Replace rule groups and global settings. You will be asked to confirm.',
+  '仅追加规则组，保留当前全局设置；同名规则组自动改名。': 'Append rule groups and keep current global settings. Duplicate names are renamed automatically.',
+  '正在读取文件…': 'Reading file…',
+  '读取文件失败，请重试。': 'Could not read the file. Please try again.',
+  '导入失败，请重试。': 'Import failed. Please try again.',
   '从已打开的标签页生成配置…': 'Generate config from open tabs…',
   '从已打开的标签页生成配置': 'Generate config from open tabs',
   '包含所有已打开的普通窗口及其原生标签组。': 'Includes all open non-private windows and their native tab groups.',

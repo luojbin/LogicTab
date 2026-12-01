@@ -77,7 +77,7 @@ for (const [name, config] of Object.entries(TARGETS)) {
       },
       console, setInterval() { return 1; },
       location: { href: tab.url },
-      document: { documentElement: { setAttribute(name, value) { marks.push(value); } } },
+      document: { addEventListener() {}, documentElement: { setAttribute(name, value) { marks.push(value); } } },
       window: { addEventListener() {} }
     });
     scripts.get('content.js').runInContext(content);
@@ -99,7 +99,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     });
     const script = new vm.Script(outputFiles[0].text);
     const location = { href: 'https://host/work/42' };
-    const document = { title: 'App', head: {}, documentElement: { setAttribute() {} } };
+    const document = { title: 'App', head: {}, addEventListener() {}, documentElement: { setAttribute() {} } };
     const style = { titleRule: { enabled: true, rules: [
       { titlePattern: 'App', urlPattern: 'https://host/work/([0-9]+).*$', replacement: '${title.0} #${url.1}' }
     ], testCases: [] } };
@@ -173,7 +173,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
       removeChild(child) { this.children = this.children.filter(item => item !== child); child.parentNode = null; }
     });
     const location = { href: 'https://host/off' };
-    const document = { title: 'App', head: {}, body: element(), documentElement: element(), createElement: element };
+    const document = { title: 'App', head: {}, addEventListener(type, fn) { events[type] = fn; }, body: element(), documentElement: element(), createElement: element };
     const styles = {
       a: { ruleId: 'a', name: 'A', colorHex: 'red', titleRule: { enabled: false } },
       b: { ruleId: 'b', name: 'B', colorHex: 'blue', titleRule: { enabled: true,
@@ -210,6 +210,18 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     script.runInContext(context);
     await tick();
     assert.equal(document.body.children.length, 0);
+    // 未命中且 URL 不变：即使错过后台配置通知，切回页面仍能启用新标识。
+    styles.off = { ...styles.a };
+    document.visibilityState = 'hidden';
+    const hiddenQueries = queries.length;
+    events.visibilitychange();
+    assert.equal(queries.length, hiddenQueries, '进入后台不增加查询');
+    document.visibilityState = 'visible';
+    events.visibilitychange(); await tick();
+    assert.equal(color(), 'red', '切回页面后应用同 URL 的新配置，无需刷新网页');
+    delete styles.off;
+    events.visibilitychange(); await tick();
+    assert.equal(document.body.children.length, 0, '同 URL 停用标识也能恢复正确状态');
     const initialQueries = queries.length;
     events.pointerdown({ isTrusted: true });
     assert.equal(queries.length, initialQueries, '普通点击不产生消息');
@@ -316,7 +328,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     assert.equal(document.title, 'App', '扩展上下文失效后恢复原标题');
     assert.equal(document.body.children.length, 0, '扩展上下文失效后移除旧标识');
     const stoppedQueries = queries.length;
-    intervals[0](); events.hashchange(); notify();
+    intervals[0](); events.hashchange(); events.visibilitychange(); notify();
     events.click({ isTrusted: true });
     await tick();
     assert.equal(queries.length, stoppedQueries, '失效脚本停止重试，导航和点击也不再通信');

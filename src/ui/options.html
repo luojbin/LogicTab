@@ -251,6 +251,19 @@
 
   .global-actions { display: flex; gap: 8px; margin: 10px 0 6px; }
   .global-actions button { flex: 1 1 auto; padding: 6px 8px; font-size: 12px; }
+  .config-management-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 20px; padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .config-management-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .config-management-description { flex: 1 1 240px; min-width: 0; }
+  .config-management-description h4 { margin: 0; font-size: 14px; font-weight: 600; }
+  .config-management-description .hint { margin: 5px 0 0; }
+  .config-management-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .config-management-actions button { white-space: nowrap; }
+  .config-reset:hover:not(:disabled) { color: var(--error); border-color: var(--error); }
+  .config-import-dialog { max-width: 720px; }
+  .config-import-source { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+  .config-file-name { overflow-wrap: anywhere; }
+  .config-import-dialog textarea { box-sizing: border-box; font: 12px/1.6 ui-monospace, monospace; resize: vertical; }
+  .config-import-mode { max-width: 320px; margin-top: 16px; }
   .color-theme-config { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--divider); }
   .theme-swatches { display: grid; grid-template-columns: repeat(9, minmax(48px, 1fr)); gap: 6px; margin-top: 12px; overflow-x: auto; padding: 4px; }
   .theme-swatch { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }

@@ -46,7 +46,7 @@ function setup(confirm = true) {
 
 test('粘贴纯 JSON 默认追加，保留全局设置并处理重名和重复 id', async () => {
   const ui = setup();
-  await ui.paste(JSON.stringify(incoming));
+  assert.equal(await ui.paste(JSON.stringify(incoming)), true, '成功导入允许关闭弹框');
   assert.equal(ui.confirmations.length, 1);
   assert.equal(ui.writes.length, 1);
   assert.equal(ui.writes[0].groupsFirst, true);

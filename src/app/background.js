@@ -578,12 +578,16 @@ async function refreshPages() {
   try {
     tabs = await browser.tabs.query({});
   } catch (err) {
+    Logger.warn('无法读取标签页以刷新页面标识', String(err));
     return;
   }
-  for (const tab of tabs) {
-    if (!tab || typeof tab.id !== 'number') continue;
-    browser.tabs.sendMessage(tab.id, { type: 'tabpilot:refresh' }).catch(() => {});
-  }
+  await Promise.all(tabs.filter(tab => tab && typeof tab.id === 'number' && /^https?:\/\//i.test(tab.url || tab.pendingUrl || '')).map(async tab => {
+    try {
+      await browser.tabs.sendMessage(tab.id, { type: 'tabpilot:refresh' });
+    } catch (err) {
+      Logger.warn('页面标识刷新通知失败', { tabId: tab.id, error: String(err) });
+    }
+  }));
 }
 
 // 配置页是独立上下文，保存后通过消息请求一次全量同步

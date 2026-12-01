@@ -30,16 +30,16 @@ const DEFAULT_MIN_TABS = 1;
 
 /**
  * 点击工具栏图标的行为：
- *   sync                  仅同步（默认，也是 v1.2.0 之前的行为）
+ *   sync                  仅同步（v1.2.0 之前的默认行为）
  *   syncRuleCollapse      同步后按规则里的「自动折叠」折叠分组
  *   syncCollapseInactive  同步后折叠不含活动标签的分组
  *   syncCollapseAll       同步后折叠所有分组
  *   renameTab             打开活动标签页的快捷重命名表单
- *   actionMenu            打开动作菜单，选择其余行为
+ *   actionMenu            打开动作菜单，选择其余行为（默认）
  * 折叠只影响点击时所在的窗口。
  */
 const CLICK_ACTIONS = TOOLBAR_ACTIONS.map(([value]) => value);
-const DEFAULT_CLICK_ACTION = 'sync';
+const DEFAULT_CLICK_ACTION = 'actionMenu';
 
 /** 配置页语言：auto 跟随浏览器，zh 中文，en English。 */
 const LANGUAGES = ['auto', 'zh', 'en'];
@@ -58,7 +58,7 @@ function normalizeColorTheme(value, themes = []) {
 const DEFAULT_CONFIG = {
   schemaVersion: SCHEMA_VERSION,
   clickAction: DEFAULT_CLICK_ACTION,
-  groupsFirst: false,
+  groupsFirst: true,
   autoUpdateGroupRules: true,
   showActionResult: true,
   language: DEFAULT_LANGUAGE,
@@ -394,7 +394,7 @@ async function loadConfig() {
   if (!result.ok) {
     return { config: clone(DEFAULT_CONFIG), source: 'default', errors: result.errors };
   }
-  return { config: { ...result.config, colorTheme: normalizeColorTheme(result.config.colorTheme, result.config.customColorThemes) }, source: 'storage' };
+  return { config: { ...result.config, clickAction: normalizeClickAction(result.config.clickAction), groupsFirst: result.config.groupsFirst !== false, colorTheme: normalizeColorTheme(result.config.colorTheme, result.config.customColorThemes) }, source: 'storage' };
 }
 
 /** 保存配置；非法配置不会被写入。 */
@@ -411,7 +411,7 @@ async function resetConfig() {
   return clone(DEFAULT_CONFIG);
 }
 
-/** 读取点击行为配置，未知值回退到「仅同步」。 */
+/** 读取点击行为配置，未知值回退到「弹出动作菜单」。 */
 function normalizeClickAction(value) {
   return CLICK_ACTIONS.includes(value) ? value : DEFAULT_CLICK_ACTION;
 }
@@ -426,13 +426,13 @@ function normalizeLanguage(value) {
  * 放在存储层是为了让字段映射有单测兜底——之前配置页自己组对象，
  * 漏掉过 highlight 字段，导致页面内标识保存后丢失。
  */
-function buildConfigFromRules(rules, clickAction, language, groupsFirst = false, preferences = {}) {
+function buildConfigFromRules(rules, clickAction, language, groupsFirst = true, preferences = {}) {
   const list = Array.isArray(rules) ? rules : [];
   return {
     schemaVersion: SCHEMA_VERSION,
     clickAction: normalizeClickAction(clickAction),
     language: normalizeLanguage(language),
-    groupsFirst: groupsFirst === true,
+    groupsFirst: groupsFirst !== false,
     autoUpdateGroupRules: preferences.autoUpdateGroupRules !== false,
     showActionResult: preferences.showActionResult !== false,
     colorTheme: normalizeColorTheme(preferences.colorTheme, preferences.customColorThemes),

@@ -138,6 +138,8 @@ function rule(overrides) {
 function configWith(rules, globalEnabled) {
   return {
     schemaVersion: 1,
+    clickAction: 'sync',
+    groupsFirst: false,
     globalEnabled: globalEnabled !== false,
     rules
   };
@@ -384,6 +386,7 @@ test('setConfig 保存后自动同步已打开的标签页', async () => {
 
 test('工具栏按钮触发全量同步', async () => {
   reset();
+  state.storedConfig = configWith([rule()]);
   state.tabsByWindow[5] = [{ id: 11, windowId: 5, url: 'http://localhost:3000/', groupId: -1 }];
 
   await sendMessage({ type: 'toolbar-execute', windowId: 5 }, { url: browser.runtime.getURL('src/ui/popup.html') });
@@ -642,7 +645,7 @@ test('配置变化会通知所有页面刷新标识', async () => {
   assert.deepEqual(state.pageMessages[0], { tabId: 7, message: { type: 'tabpilot:refresh' } });
 });
 
-test('点击行为：默认仅同步，不折叠任何分组', async () => {
+test('点击行为：配置为仅同步，不折叠任何分组', async () => {
   reset();
   state.storedConfig = configWith([rule({})]);
   state.existingGroups = [{ id: 1, title: '开发', collapsed: false, windowId: 3 }];
@@ -1315,4 +1318,41 @@ test('刷新和导航保留手动群组，延迟期间才被手动归组的标�
     await Background.flush();
     assert.equal(state.groupCalls.length, 0);
   }
+});
+
+test('缺省配置使用动作菜单并开启群组前置，已保存的明确选择不被覆盖', async () => {
+  reset();
+  const store = await import('../src/app/store.js');
+  for (const stored of [null, { schemaVersion: 2, rules: [] }]) {
+    state.storedConfig = stored;
+    const { config } = await store.loadConfig();
+    assert.equal(config.clickAction, 'actionMenu');
+    assert.equal(config.groupsFirst, true);
+  }
+  state.storedConfig = { schemaVersion: 2, rules: [], clickAction: 'sync', groupsFirst: false };
+  const { config } = await store.loadConfig();
+  assert.equal(config.clickAction, 'sync');
+  assert.equal(config.groupsFirst, false);
+});
+
+test('配置刷新通知失败会记录标签编号，不影响其他网页且跳过内部页面', async () => {
+  reset();
+  state.tabsByWindow[1] = [
+    { id: 7, windowId: 1, url: 'https://one.example/' },
+    { id: 8, windowId: 1, url: 'https://two.example/' },
+    { id: 9, windowId: 1, url: 'edge://settings/' }
+  ];
+  const original = browser.tabs.sendMessage;
+  browser.tabs.sendMessage = async (id, message) => {
+    if (id === 7) throw new Error('Could not establish connection');
+    return original(id, message);
+  };
+  try {
+    listeners.configChanged[0]({ 'tabpilot:config': { newValue: {} } }, 'local');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    assert.deepEqual(state.pageMessages.map(item => item.tabId), [8]);
+    const failed = Logger.recent().filter(item => item.message === '页面标识刷新通知失败');
+    assert.equal(failed.length, 1);
+    assert.equal(failed[0].detail.tabId, 7);
+  } finally { browser.tabs.sendMessage = original; }
 });

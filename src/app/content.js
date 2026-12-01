@@ -382,6 +382,10 @@ window.addEventListener('hashchange', () => refresh());
 window.addEventListener('pageshow', (event) => {
   if (event.persisted) refresh(true);
 });
+// 后台页可能错过配置通知；切回时即使 URL 不变，也重新读取标识和命名规则。
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') refresh(true);
+});
 
 // URL 兜底不随标题功能停止：未命中、只高亮、停用重命名时也能再次发现路由变化。
 const pageWatchdog = setInterval(() => {
