@@ -189,7 +189,7 @@ async function processTab(tab, rules, allTabs) {
     return;
   }
 
-  if (!matched.groupEnabled || !matched.thresholdMet) {
+  if (!matched.groupEnabled) {
     Logger.info('已确定规则归属，未执行标签页群组', { tabId: tab.id, ruleId: matched.ruleId, steps });
     return false;
   }
@@ -197,7 +197,11 @@ async function processTab(tab, rules, allTabs) {
   // 配了阈值的规则：达成时把同窗口内命中该规则的标签一起归组，
   // 否则“攒够 3 个再归组”会退化成“只归组第 3 个”。
   const tabIds = matched.minTabs > 1 ? matched.tabIds : [tab.id];
-  const results = await Actions.apply(matched.rule, tab, { tabs: allTabs, tabIds });
+  const results = await Actions.apply(matched.rule, tab, { tabs: allTabs, tabIds, rules });
+  if (results.some(result => result.reason === 'below-threshold')) {
+    Logger.info('已确定规则归属，未执行标签页群组', { tabId: tab.id, ruleId: matched.ruleId, steps, results });
+    return false;
+  }
   automaticGroupsNamed(results, tab.windowId, matched.rule.name);
   const failed = results.filter((r) => r.ok === false);
 
@@ -314,15 +318,17 @@ async function syncAll(options) {
       try {
         const { matched } = Rules.explain(tab, config.rules, {
           tabs: windowTabs,
-          windowId
+          windowId,
+          includeGrouped
         });
-        if (!matched || !matched.groupEnabled || !matched.thresholdMet) {
+        if (!matched || !matched.groupEnabled) {
           stats.skipped += 1;
           continue;
         }
         const results = await Actions.apply(matched.rule, tab, {
           tabs: windowTabs,
           includeGrouped,
+          rules: config.rules,
           tabIds: matched.minTabs > 1 ? matched.tabIds : [tab.id]
         });
         automaticGroupsNamed(results, windowId, matched.rule.name);

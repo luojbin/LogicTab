@@ -305,8 +305,8 @@ const EN = {
   '删除这条匹配路径': 'Delete this match pattern',
   '＋ 添加匹配路径': '+ Add match pattern',
   '192.168.0.123 或 *://localhost:*/*': '192.168.0.123 or *://localhost:*/*',
-  '可以只写域名或 IP：离开输入框或保存时会自动补全——不带协议按 http/https 匹配；没有路径时同时匹配任意端口与无端口；结尾自动补 /*。':
-    'You can enter just a domain or IP: it will be completed on blur or save — no scheme matches http/https, no path matches any port and no port, and /* is appended automatically.',
+  '可以只写域名或 IP：离开输入框或保存时会自动补全——不带协议按 http/https 匹配；没有路径时同时匹配任意端口与无端口；已有路径结尾的 * 保留，否则补 /*。':
+    'You can enter just a domain or IP: it will be completed on blur or save — no scheme matches http/https, no path matches any port and no port, a trailing * in an existing path is preserved; otherwise /* is appended.',
 
   // 页面内标识
   '页面内突出显示': 'In-page highlight',
@@ -341,7 +341,7 @@ const EN = {
   '标签页群组：已启用': 'Browser tab group: on',
   '标签页群组：未启用': 'Browser tab group: off',
   '是否需要创建标签页群组': 'Whether to create browser tab groups',
-  '窗口内符合规则的标签页数达到阈值才创建群组': 'Create a group only when the number of matching tabs in the window reaches the threshold',
+  '窗口内未归组的匹配标签达到阈值才创建；已有同名群组直接加入': 'Create a group when enough ungrouped tabs match; join an existing group with the same name directly',
 
   // 标签页名规则
   '命名规则必须是对象': 'The title rule must be an object',

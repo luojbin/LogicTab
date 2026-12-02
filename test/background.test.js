@@ -194,7 +194,7 @@ test('动作层对未知颜色兜底，新建和已有群组均只向 API 发送
     const tab = localhostTab(1, 7);
     state.tabsByWindow[7] = [tab];
     if (existing) state.existingGroups = [{ id: 42, windowId: 7, title: '颜色兜底', color: 'blue' }];
-    const result = await applyRule({ name: '颜色兜底', color: 'future-color', tabGroup: { enabled: true } }, tab);
+    const result = await applyRule({ name: '颜色兜底', patterns: ['*://localhost:*/*'], color: 'future-color', tabGroup: { enabled: true } }, tab);
     assert.equal(result.ok, true);
     assert.equal(state.updateCalls.at(-1).patch.color, 'grey');
   }
@@ -327,7 +327,7 @@ test('阈值达成时把同窗口内未分组的命中标签一起归组', async
 
 test('阈值达成时不移动已在其他分组内的标签', async () => {
   reset();
-  state.storedConfig = githubConfig(3);
+  state.storedConfig = githubConfig(2);
   const tabs = [
     { id: 1, windowId: 2, url: 'https://gist.github.com/a', groupId: -1 },
     { id: 2, windowId: 2, url: 'https://gist.github.com/b', groupId: 99 },
@@ -1355,4 +1355,96 @@ test('配置刷新通知失败会记录标签编号，不影响其他网页且�
     assert.equal(failed.length, 1);
     assert.equal(failed[0].detail.tabId, 7);
   } finally { browser.tabs.sendMessage = original; }
+});
+
+test('阈值不计其他群组中的命中标签，游离标签达标后才批量创建', async () => {
+  reset();
+  state.storedConfig = githubConfig(3);
+  const tabs = [
+    { id: 1, windowId: 1, url: 'https://github.com/a', groupId: -1 },
+    { id: 2, windowId: 1, url: 'https://github.com/b', groupId: -1 },
+    { id: 3, windowId: 1, url: 'https://github.com/c', groupId: 99 }
+  ];
+  state.tabsByWindow[1] = tabs;
+  Background.schedule(tabs[0]); await Background.flush();
+  assert.equal(state.groupCalls.length, 0);
+  tabs.push({ id: 4, windowId: 1, url: 'https://github.com/d', groupId: -1 });
+  Background.schedule(tabs[3]); await Background.flush();
+  assert.deepEqual(state.groupCalls[0].tabIds.slice().sort(), [1, 2, 4]);
+});
+
+test('自动归组和普通同步：同窗口同名原生组存在时，不等阈值直接加入', async () => {
+  for (const sync of [false, true]) {
+    reset();
+    state.storedConfig = githubConfig(10);
+    state.existingGroups = [{ id: 77, windowId: 1, title: '代码', color: 'blue', collapsed: false }];
+    const tab = { id: 1, windowId: 1, url: 'https://github.com/a', groupId: -1 };
+    state.tabsByWindow[1] = [tab];
+    if (sync) await Background.syncAll();
+    else { Background.schedule(tab); await Background.flush(); }
+    assert.deepEqual(state.groupCalls, [{ tabIds: [1], groupId: 77 }]);
+  }
+});
+
+test('其他窗口同名组或已改名的组不绕过创建阈值，关闭群组功能也不入组', async () => {
+  for (const group of [{ id: 77, windowId: 2, title: '代码' }, { id: 77, windowId: 1, title: '改名后的组' }]) {
+    reset(); state.storedConfig = githubConfig(10); state.existingGroups = [group];
+    const tab = { id: 1, windowId: 1, url: 'https://github.com/a', groupId: -1 };
+    state.tabsByWindow[1] = [tab];
+    Background.schedule(tab); await Background.flush();
+    assert.equal(state.groupCalls.length, 0);
+  }
+  reset(); state.storedConfig = githubConfig(10);
+  state.storedConfig.rules[0].tabGroup.enabled = false;
+  state.existingGroups = [{ id: 77, windowId: 1, title: '代码' }];
+  const tab = { id: 1, windowId: 1, url: 'https://github.com/a', groupId: -1 };
+  state.tabsByWindow[1] = [tab];
+  Background.schedule(tab); await Background.flush();
+  assert.equal(state.groupCalls.length, 0);
+});
+
+test('全量同步建组后余下标签不再被创建阈值拦住，严格模式仍只负责移出', async () => {
+  reset(); state.storedConfig = githubConfig(3);
+  state.storedConfig.rules[0].tabGroup.strictMode = true;
+  state.tabsByWindow[1] = [1,2,3].map(id => ({ id, windowId: 1, groupId: -1, url: `https://github.com/${id}`, index: id - 1 }));
+  await withGroupPositionUpdates(async () => {
+    await Background.syncAll();
+    assert.equal(state.existingGroups.length, 1);
+    assert.equal(state.groupCalls.length, 1);
+    const groupId = state.existingGroups[0].id;
+    assert.ok(state.tabsByWindow[1].every(tab => tab.groupId === groupId));
+    const next = { id: 4, windowId: 1, groupId: -1, url: 'https://github.com/4', index: 3 };
+    state.tabsByWindow[1].push(next);
+    Background.schedule(next); await Background.flush();
+    assert.equal(next.groupId, groupId);
+    next.url = 'https://other.example/';
+    Background.schedule(next); await Background.flush();
+    assert.deepEqual(state.ungroupCalls, [4]);
+    assert.equal(next.groupId, -1);
+    assert.equal(state.existingGroups.length, 1);
+  });
+});
+
+test('显式按规则整理保留主动接管能力，可从临时群组创建达到阈值的新群组', async () => {
+  reset(); state.storedConfig = githubConfig(3);
+  state.existingGroups = [{ id: 99, windowId: 1, title: '临时整理', color: 'grey' }];
+  state.tabsByWindow[1] = [1,2,3].map(id => ({ id, windowId: 1, groupId: 99, url: `https://github.com/${id}`, index: id - 1 }));
+  await withGroupPositionUpdates(async () => {
+    await Background.handleToolbarClick({ windowId: 1 }, 'organizeByRules');
+    const created = state.existingGroups.find(group => group.title === '代码');
+    assert.ok(created);
+    assert.ok(state.tabsByWindow[1].every(tab => tab.groupId === created.id));
+  });
+});
+
+test('建组前按最新游离状态重算阈值，不沿用排队事件的旧列表', async () => {
+  reset();
+  const targetRule = rule({ minTabs: 3 });
+  const stale = [1,2,3].map(id => ({ id, windowId: 1, groupId: -1, url: `http://localhost:3000/${id}` }));
+  state.tabsByWindow[1] = stale.map(tab => ({ ...tab, groupId: tab.id === 1 ? -1 : 99 }));
+  const { apply } = await import('../src/app/actions.js');
+  const results = await apply(targetRule, stale[0], { tabs: stale, tabIds: [1,2,3], rules: [targetRule] });
+  assert.equal(results[0].reason, 'below-threshold');
+  assert.equal(results[0].count, 1);
+  assert.equal(state.groupCalls.length, 0);
 });

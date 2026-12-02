@@ -107,7 +107,7 @@ function hostHasPort(host) {
  * 规则：
  * 1. 不含 `://` 时补上 `*://`（同时匹配 http 与 https）
  * 2. 只写了主机（域名 / IP）且没有路径时，同时展开“任意端口”和“无端口”两种形式
- * 3. 结尾不是 `/*` 时自动补全
+ * 3. 已有路径且结尾为 `*` 时保留，否则补全 `/*`
  *
  * 例：`192.168.3.213`
  *   → `*://192.168.3.213:*​/*`、`*://192.168.3.213/*`
@@ -131,21 +131,23 @@ function expandPattern(input) {
   }
   if (text === '') return [];
 
-  const slashIndex = text.indexOf('/');
+  const slashIndex = text.search(/[/?#]/);
   const host = slashIndex === -1 ? text : text.slice(0, slashIndex);
-  const path = slashIndex === -1 ? '' : text.slice(slashIndex);
+  const tail = slashIndex === -1 ? '' : text.slice(slashIndex);
+  const path = tail && !tail.startsWith('/') ? `/${tail}` : tail;
   if (host === '') return [];
 
   const withSuffix = (prefix) => {
-    if (prefix.endsWith('/*')) return prefix;
+    if (prefix.endsWith('*')) return prefix;
     if (prefix.endsWith('/')) return `${prefix}*`;
     return `${prefix}/*`;
   };
 
   if (path === '' && !hostHasPort(host)) {
-    return [withSuffix(`${scheme}${host}:*`), withSuffix(`${scheme}${host}`)];
+    // 自动补出的端口 * 不是用户填写的路径末尾通配符，仍须补上根路径。
+    return [withSuffix(`${scheme}${host}:*/`), withSuffix(`${scheme}${host}/`)];
   }
-  return [withSuffix(`${scheme}${host}${path}`)];
+  return [withSuffix(`${scheme}${host}${path || '/'}`)];
 }
 
 /** 批量展开并去重，保持输入顺序。 */
@@ -178,15 +180,19 @@ function minTabsOf(rule) {
 }
 
 /**
- * 统计同一窗口内命中该规则的标签页数量（含目标标签自身）。
+ * 统计同一窗口内归属该规则、可归组的标签数量；默认只统计游离标签。
  * 阈值按规则独立计算，所以这里必须以“这条规则”为单位过滤。
  */
-function countMatchingTabs(tabs, rule, windowId, rules) {
+function groupingCandidate(tab, includeGrouped = false) {
+  return tab && !tab.pinned && (includeGrouped || !Number.isInteger(tab.groupId) || tab.groupId < 0);
+}
+
+function countMatchingTabs(tabs, rule, windowId, rules, options = {}) {
   if (!Array.isArray(tabs)) return 1;
   let count = 0;
   const owners = rules ? normalizeRules(rules) : null;
   for (const tab of tabs) {
-    if (!tab) continue;
+    if (!groupingCandidate(tab, options.includeGrouped)) continue;
     if (windowId !== undefined && windowId !== null && tab.windowId !== windowId) {
       continue;
     }
@@ -204,7 +210,7 @@ function countMatchingTabs(tabs, rule, windowId, rules) {
  *
  * @param {object} tab 标签页（需要 id / url / windowId）
  * @param {Array} rules 配置中的规则数组
- * @param {{tabs?: Array, windowId?: number}} [context]
+ * @param {{tabs?: Array, windowId?: number, includeGrouped?: boolean}} [context]
  * @returns {{matched: null | {ruleId: string, rule: object, minTabs: number, tabIds: number[]}, steps: Array}}
  */
 function explain(tab, rules, context) {
@@ -236,10 +242,11 @@ function explain(tab, rules, context) {
     }
 
     const minTabs = minTabsOf(rule);
-    // 目标 tab 自身已经命中 URL，所以数量至少为 1；
-    // 取 max 是为了兼容调用方传入的标签页列表不含自身的情况。
-    const counted = tabs ? countMatchingTabs(tabs, rule, windowId, activeRules) : 1;
-    const count = Math.max(1, counted);
+    // 列表未包含目标时仅补入可归组目标；已在组内的标签不凭空贡献一次计数。
+    const listedTarget = tabs?.find(item => item?.id === tab.id);
+    const targetCount = groupingCandidate(listedTarget || tab, ctx.includeGrouped) ? 1 : 0;
+    const counted = tabs ? countMatchingTabs(tabs, rule, windowId, activeRules, ctx) : targetCount;
+    const count = counted + (tabs && !listedTarget ? targetCount : 0);
     const thresholdMet = count >= minTabs;
 
     steps.push({

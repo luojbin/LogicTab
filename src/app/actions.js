@@ -1,6 +1,7 @@
 import { normalizeTabGroup, tabGroupEnabled } from '../core/tab-group.js';
 import browser from '../platform/browser.js';
 import { colorOf } from '../core/group-colors.js';
+import { countMatchingTabs } from '../core/rules.js';
 import { markAutomaticGrouping, clearAutomaticGrouping, finishAutomaticGrouping } from '../core/manual-group-rule.js';
 
 /**
@@ -48,13 +49,20 @@ async function applyRule(rule, tab, companions, options = {}) {
   const currentTabs = await browser.tabs.query({ windowId });
   const current = currentTabs.find(item => item.id === tab.id);
   if (!current) return { ok: true, skipped: true, reason: 'tab-gone', tabIds: [] };
+  if (current.pinned) return { ok: true, skipped: true, reason: 'pinned-tab', tabIds: [] };
   if (Number.isInteger(current.groupId) && current.groupId >= 0 && current.groupId !== existing?.id && options.includeGrouped !== true) {
     return { ok: true, skipped: true, reason: 'already-grouped', tabIds: [] };
+  }
+  // 阈值只决定是否创建：同窗口同名原生组已存在时，无须再次攒够标签。
+  // 使用最新列表，防止上一批入组后的旧快照继续触发建组。
+  if (!existing) {
+    const count = countMatchingTabs(currentTabs, rule, windowId, options.rules, options);
+    if (count < groupOptions.minTabs) return { ok: true, skipped: true, reason: 'below-threshold', count, minTabs: groupOptions.minTabs, tabIds: [] };
   }
   const tabIds = existing && current.groupId === existing.id ? [] : [current.id];
   const companionIds = new Set((companions || []).map(item => item?.id));
   for (const other of currentTabs) {
-    if (other.id === current.id || !companionIds.has(other.id) || other.groupId !== -1) continue;
+    if (other.id === current.id || other.pinned || !companionIds.has(other.id) || other.groupId !== -1) continue;
     tabIds.push(other.id);
   }
 
@@ -100,12 +108,12 @@ async function applyRule(rule, tab, companions, options = {}) {
 /**
  * @param {object} rule 命中的规则
  * @param {object} tab 触发事件的标签页
- * @param {{tabs?: Array, tabIds?: number[], includeGrouped?: boolean}} [context] 候选标签及是否显式允许跨组
+ * @param {{tabs?: Array, tabIds?: number[], includeGrouped?: boolean, rules?: Array<object>}} [context] 候选标签及是否显式允许跨组
  */
 async function apply(rule, tab, context) {
   if (!rule || !tab) return [{ ok: false, error: '缺少规则或标签页信息' }];
 
-  if (!tabGroupEnabled(rule) || context?.thresholdMet === false) return [{ ok: true, skipped: true, reason: 'group-not-requested' }];
+  if (!tabGroupEnabled(rule)) return [{ ok: true, skipped: true, reason: 'group-not-requested' }];
 
   // 版本不支持时给出明确日志，而不是抛一个难懂的 TypeError
   if (!browser.tabs || typeof browser.tabs.group !== 'function' || !browser.tabGroups) {

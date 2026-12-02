@@ -335,3 +335,32 @@ test('阈值和批量候选只统计首条命中归属，后续规则不抢占�
   assert.equal(ready.matched.thresholdMet, true);
   assert.deepEqual(ready.matched.tabIds, [2, 3]);
 });
+
+test('BUG-11：保留末尾通配符，不给查询参数、片段或路径通配符补 /*', () => {
+  for (const input of ['https://example.com/app?tenant=*', 'https://example.com/app?tenant=team-*',
+    'https://example.com/app#tenant=*', 'https://example.com/project-*', 'https://example.com/*']) {
+    assert.deepEqual(expandPattern(input), [input]);
+    assert.deepEqual(expandPatterns(expandPattern(input)), [input]);
+  }
+  assert.deepEqual(expandPattern('example.com?tenant=*'), ['*://example.com/?tenant=*']);
+  const config = rule('tenant', expandPattern('https://example.com/app?tenant=team-*'));
+  assert.equal(match(tab(1, 'https://example.com/app?tenant=team-a'), [config]).ruleId, 'tenant');
+  assert.equal(match(tab(1, 'https://example.com/app?tenant=other'), [config]), null);
+  assert.deepEqual(expandPattern('localhost'), ['*://localhost:*/*', '*://localhost/*']);
+  assert.deepEqual(expandPattern('localhost:*'), ['*://localhost:*/*']);
+});
+
+test('建组阈值只计同窗口首条规则归属的游离标签，已分组及固定标签不贡献计数', () => {
+  const ruleA = rule('specific', ['https://example.com/special/*']);
+  const ruleB = rule('broad', ['https://example.com/*'], { tabGroup: { minTabs: 2 } });
+  const tabs = [tab(1, 'https://example.com/one'), { ...tab(2, 'https://example.com/two'), groupId: 99 },
+    { ...tab(3, 'https://example.com/three'), pinned: true }, tab(4, 'https://example.com/four', 2),
+    tab(5, 'https://example.com/special/page')];
+  let result = explain(tabs[0], [ruleA, ruleB], { tabs });
+  assert.equal(result.steps.at(-1).count, 1);
+  assert.equal(result.matched.thresholdMet, false);
+  result = explain(tabs[1], [ruleA, ruleB], { tabs: [tabs[1]] });
+  assert.equal(result.steps.at(-1).count, 0, '目标已在群组中时不强行补一次计数');
+  const ready = [...tabs, tab(6, 'https://example.com/six')];
+  assert.equal(explain(ready[0], [ruleA, ruleB], { tabs: ready }).matched.thresholdMet, true);
+});

@@ -1553,7 +1553,7 @@ function renderDetail() {
   ruleSwitchCards.className = 'global-switch-cards';
   for (const [field, description, id] of [
     [groupLabel, '是否需要创建标签页群组', 'rule-tab-group-description'],
-    [thresholdLabel, '窗口内符合规则的标签页数达到阈值才创建群组', 'rule-threshold-description'],
+    [thresholdLabel, '窗口内未归组的匹配标签达到阈值才创建；已有同名群组直接加入', 'rule-threshold-description'],
     [collapsedLabel, '新建标签页群组或有标签从组外移入时自动折叠；组内跳转或刷新保持当前状态。', 'rule-collapse-description'],
     [strictLabel, '页面跳转到不匹配本规则组的网站时，自动移出当前标签页群组。', 'rule-strict-description']
   ]) {
@@ -1623,7 +1623,7 @@ function renderDetail() {
   const patternHint = document.createElement('p');
   patternHint.className = 'hint small';
   patternHint.textContent =
-    '可以只写域名或 IP：离开输入框或保存时会自动补全——不带协议按 http/https 匹配；没有路径时同时匹配任意端口与无端口；结尾自动补 /*。';
+    '可以只写域名或 IP：离开输入框或保存时会自动补全——不带协议按 http/https 匹配；没有路径时同时匹配任意端口与无端口；已有路径结尾的 * 保留，否则补 /*。';
 
   patternsSection.append(patternsTitle, patterns, addPattern, patternHint);
 
