@@ -9,8 +9,11 @@ export function copyRule(source, rules, id, copyLabel = '副本', color = 'grey'
   for (let index = 2; names.has(name); index += 1) {
     name = `${base}（${copyLabel} ${index}）`;
   }
+  const copied = JSON.parse(JSON.stringify(source));
+  delete copied.collapsed;
+  if (copied.tabGroup && typeof copied.tabGroup === 'object') delete copied.tabGroup.collapsed;
   return {
-    ...JSON.parse(JSON.stringify(source)),
+    ...copied,
     id,
     name,
     enabled: false,

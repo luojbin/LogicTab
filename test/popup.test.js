@@ -146,10 +146,12 @@ test('图标动作菜单：列出其余行为，选择前不执行动作，选�
   assert.equal(f.messages.some(message => message.type === 'toolbar-execute'), false);
   assert.equal(f.pending.size, 0);
   const labels = Object.fromEntries(TOOLBAR_ACTIONS);
-  const sync = menu.children.find(button => button.textContent === labels.sync);
-  const collapse = menu.children.find(button => button.textContent === labels.syncRuleCollapse);
+  const sync = menu.children.find(button => button.textContent === labels.organizeByRules);
+  assert.equal(menu.children.some(button => button.textContent.includes('仅同步')), false);
+  assert.equal(sync.title, '按规则对指定群组的标签页进行整理，可能会跨群组移动标签页，不满足所在群组规则的标签页将被移出群组；其他手动群组保持原状。');
+  const collapse = menu.children.find(button => button.textContent === labels.syncCollapseInactive);
   await Promise.all([sync.handlers.click(), collapse.handlers.click()]);
-  assert.deepEqual(f.messages.at(-1), { type: 'toolbar-execute', windowId: 7, action: 'sync' });
+  assert.deepEqual(f.messages.at(-1), { type: 'toolbar-execute', windowId: 7, action: 'organizeByRules' });
   assert.equal(f.messages.filter(message => message.type === 'toolbar-execute').length, 1);
   assert.equal(f.closed, 1);
 });
@@ -181,7 +183,7 @@ test('按规则整理可作为默认图标动作，或从动作菜单明确请�
   assert.deepEqual(defaults.messages.at(-1), { type: 'toolbar-execute', windowId: 7 });
   const menu = fixture();
   await menu.run({ clickAction: 'actionMenu' });
-  const organize = menu.elements.actionMenu.children.find(button => button.textContent === '按规则整理标签页');
+  const organize = menu.elements.actionMenu.children.find(button => button.textContent === '按规则重新分组');
   assert.ok(organize);
   await organize.handlers.click();
   assert.deepEqual(menu.messages.at(-1), { type: 'toolbar-execute', windowId: 7, action: 'organizeByRules' });

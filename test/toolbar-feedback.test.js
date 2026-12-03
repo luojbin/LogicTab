@@ -4,14 +4,14 @@ import { toolbarFeedback } from '../src/core/toolbar-feedback.js';
 
 test('工具栏提示：中英、折叠和失败结果', () => {
   assert.equal(toolbarFeedback({}, 'zh'), 'TabPilot：同步完成');
-  for (const action of ['syncRuleCollapse','syncCollapseInactive','syncCollapseAll']) {
+  for (const action of ['syncCollapseInactive','syncCollapseAll']) {
     const message = toolbarFeedback({ action, collapsed: 2, failed: 1 }, 'en');
     assert.match(message, /Sync complete/);
     assert.match(message, /2/);
     assert.match(message, /1 failed/);
   }
   assert.match(toolbarFeedback({}, 'en', true), /Action failed/);
-  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'zh'), 'TabPilot：整理完成');
-  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'en'), 'TabPilot: Tabs organized');
+  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'zh'), 'TabPilot：重新分组完成');
+  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'en'), 'TabPilot: Regrouping complete');
 });
 

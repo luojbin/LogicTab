@@ -7,7 +7,7 @@ test('英文导入详情指出旧字段的新位置，保留规则路径', () =>
   setLanguage('en');
   assert.equal(t('globalTitleRule.testText 已改为 testCases'), 'Use globalTitleRule.testCases instead of globalTitleRule.testText');
   assert.equal(t('strictMode 已移至 rules[].tabGroup.strictMode'), 'strictMode has moved to rules[].tabGroup.strictMode');
-  for (const field of ['minTabs', 'collapsed', 'strictMode']) {
+  for (const field of ['minTabs', 'strictMode']) {
     assert.equal(t(`rules[1].${field} 已移至 tabGroup.${field}`), `rules[1].${field} has moved to rules[1].tabGroup.${field}`);
   }
 });
@@ -19,7 +19,7 @@ test('i18n：静态文案与模板切换到英文', () => {
   assert.equal(t('规则组'), 'Rule groups');
   assert.equal(t('规则组名'), 'Rule group name');
   assert.equal(t('标签页群组前置'), 'Groups first');
-  assert.equal(t('保存并同步'), 'Save & sync');
+  assert.equal(t('保存并应用'), 'Save & apply');
   assert.equal(t('第 2 个 · 顺序即优先级'), 'Rule group 2 · order = priority');
   assert.equal(t('新规则组 3'), 'New rule group 3');
   assert.equal(t('匹配路径 2'), 'Match pattern 2');
@@ -31,10 +31,10 @@ test('i18n：静态文案与模板切换到英文', () => {
 
 test('i18n：切换回中文保持原文', () => {
   setLanguage('en');
-  assert.equal(t('保存并同步'), 'Save & sync');
+  assert.equal(t('保存并应用'), 'Save & apply');
 
   setLanguage('zh');
-  assert.equal(t('保存并同步'), '保存并同步');
+  assert.equal(t('保存并应用'), '保存并应用');
 });
 
 test('i18n：未知文本和用户数据不被改写', () => {

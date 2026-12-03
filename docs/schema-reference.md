@@ -16,7 +16,7 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 - `rules` 为分组规则数组，数组顺序就是优先级；规则可以独立决定是否创建原生标签页群组。同一规则的多个匹配路径按“任一命中”处理。
 - `rules: []` 合法，表示没有分组规则；每个已存在的规则必须至少有一条非空匹配路径。
 - 表中的“默认”表示字段缺省时的行为或规范化结果，读取 / 校验并不一定把所有默认值写回 JSON。显式 `null` 不等同于省略字段。
-- 日志、手动拖入后的待确认项、配置页选中项和卡片展开状态不属于配置文件。当前 `rules[].tabGroup.collapsed` 控制浏览器分组的自动折叠，不是配置页卡片的折叠状态。
+- 日志、手动拖入后的待确认项、配置页选中项和卡片展开状态不属于配置文件。浏览器群组折叠不再作为规则属性保存，配置页卡片折叠仍属于本地界面状态。
 
 ## 公共结构
 
@@ -81,7 +81,7 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 |---|---|---|---|
 | `schemaVersion` | integer | 是 | 固定为 `2` |
 | `rules` | object[] | 是 | 公共分组结构，标题规则使用 schema 2 写法 |
-| `clickAction` | string | 否 | 缺省 `actionMenu`（弹出动作菜单）。支持 schema 1 的同步 / 折叠枚举，以及 `organizeByRules`（按规则整理，允许跨组移动）、`findDuplicateTabs`（查找重复标签）、`renameTab` 和 `actionMenu` |
+| `clickAction` | string | 否 | 缺省 `actionMenu`（弹出动作菜单）。旧 `sync` 迁移为 `actionMenu`。支持 `syncCollapseInactive`、`syncCollapseAll`，以及 `organizeByRules`（按规则重新分组，允许跨组移动）、`findDuplicateTabs`（查找重复标签）、`renameTab` 和 `actionMenu` |
 | `language` | string | 否 | `auto`；`auto` / `zh` / `en` |
 | `colorTheme` | string | 否 | 当前构建默认主题，枚举见下文；只影响页内标识及设置页色块 / 预览 |
 | `customColorThemes` | object[] | 否 | 默认无自定义主题；每项包含 `id`、`name` 和九种 `colors` |
@@ -92,10 +92,12 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 
 `globalEnabled` 已移除：读取和导入时忽略并删除，即使值为 `false` 也不会暂停插件。规则自身的 `enabled` 保留。
 
-schema 2 新增的图标行为：
+schema 2 的其他图标行为：
 
 | 值 | 操作 |
 |---|---|
+| `organizeByRules` | 按规则整理，允许跨组移动 |
+| `findDuplicateTabs` | 查找重复标签 |
 | `renameTab` | 打开当前窗口活动标签页的快捷重命名表单，不执行同步 |
 | `actionMenu` | 显示其余同步 / 折叠及重命名行为，选择后执行，不修改已保存的默认行为 |
 
@@ -126,6 +128,8 @@ schema 2 新增的图标行为：
 
 配置页可复制任一内置或自定义主题，再修改名称和九种颜色，通过“保存并同步”持久化；内置主题只读。删除当前自定义主题后选择回到浏览器默认主题。整套自定义主题随导出和替换导入保留，追加导入忽略导入文件的主题并保留本机主题。
 
+旧配置的 `collapsed` 字段（规则级或 `tabGroup` 内）会在读取和导入时忽略、清理，保存与导出不再包含该字段；旧 `syncRuleCollapse` 动作迁移为 `syncCollapseInactive`。不新增配置字段，schemaVersion 保持 2。插件实际移入的标签在入组后仍位于目标折叠组时，内建展开，不区分活动状态；手动折叠、原成员激活和组内导航不受干预。显式折叠所有群组仍可折叠活动组。
+
 ### 全局重命名 `globalTitleRule`
 
 可选字段，仍属于尚未发布的 schema 2，无需迁移已有 schema 2 配置。复用 `titleRule` 的 `enabled`、`rules`、`testCases` 及双来源捕获模板。全局规则按顺序先匹配，未命中时回退至当前规则组内重命名；没有规则组归属的页面也可使用全局规则，不影响高亮或浏览器群组行为。
@@ -142,12 +146,11 @@ schema 2 新增的图标行为：
 |---|---|---|
 | `enabled` | boolean | `true`，是否创建浏览器标签页群组 |
 | `minTabs` | integer | `1`，必须 ≥ 1；自动归组 / 普通同步创建前只统计同窗口未归组且未固定的匹配标签；已有同名群组直接加入 |
-| `collapsed` | boolean | `false`，新建群组或外部标签成功入组时自动折叠；组内导航 / 刷新不改变状态，关闭时不强制展开 |
 | `strictMode` | boolean | `false`，该群组内页面导航到不满足规则匹配路径的网站时自动移出 |
 
-规则的总开关 `rules[].enabled` 控制整条规则；`tabGroup.enabled` 只控制浏览器群组操作。群组关闭或阈值不足时，首条命中的规则依然负责页面标识、颜色和重命名，不继续匹配后续规则。阈值计数只包含同窗口首条归属本规则的游离标签，不吸收归属优先规则的页面；已分组标签不计入自动创建阈值。同名按原生群组标题与规则名完全相等判断，不绑定群组 ID。显式“按规则整理标签页”保留跨组能力，创建时按全部未固定的命中标签判断阈值。
+规则的总开关 `rules[].enabled` 控制整条规则；`tabGroup.enabled` 只控制浏览器群组操作。群组关闭或阈值不足时，首条命中的规则依然负责页面标识、颜色和重命名，不继续匹配后续规则。阈值计数只包含同窗口首条归属本规则的游离标签，不吸收归属优先规则的页面；已分组标签不计入自动创建阈值。同名按原生群组标题与规则名完全相等判断，不绑定群组 ID。显式“按规则重新分组”保留跨组能力，创建时按全部未固定的命中标签判断阈值；不匹配任何规则的网页会移出受控群组。受控群组按标题与已启用且开启群组功能的规则组名称完全相同识别，其他手动群组保留。
 
-关闭群组不会主动拆散已有原生组，但停止该规则的自动归组、自动折叠、严格移出和手动拖入补规则提示。配置页将四项放在独立可折叠区域。schema 2 拒绝平铺于规则的 `minTabs` / `collapsed` / `strictMode` 字段；手工编写文件应使用 `tabGroup`。
+关闭群组不会主动拆散已有原生组，但停止该规则的自动归组、严格移出和手动拖入补规则提示。配置页将三项放在独立可折叠区域。schema 2 拒绝平铺于规则的 `minTabs` / `strictMode` 字段；手工编写文件应使用 `tabGroup`。
 
 ### 重命名规则 `titleRule`
 
@@ -200,7 +203,7 @@ schema 2 新增的图标行为：
 ```json
 {
   "schemaVersion": 2,
-  "clickAction": "sync",
+  "clickAction": "actionMenu",
   "language": "auto",
   "groupsFirst": false,
   "autoUpdateGroupRules": true,
@@ -226,7 +229,7 @@ schema 2 新增的图标行为：
       "enabled": true,
       "name": "工作",
       "color": "purple",
-      "tabGroup": { "enabled": true, "minTabs": 1, "collapsed": false, "strictMode": false },
+      "tabGroup": { "enabled": true, "minTabs": 1, "strictMode": false },
       "note": "从 URL 提取工单号",
       "patterns": ["https://example.com/*"],
       "highlight": {
@@ -292,7 +295,7 @@ schema 2 新增的图标行为：
 | `syncCollapseInactive` | 同步后折叠不含活动标签页的组 |
 | `syncCollapseAll` | 同步后折叠所有组 |
 
-同步覆盖所有窗口，附加的折叠操作只处理点击时所在窗口。历史版本的 `collapsed` 作为目标分组状态应用，可能在规则再次命中时覆盖已有组的展开 / 折叠状态；不要将它等同于 v1.3.0 的自动折叠触发条件。
+同步覆盖所有窗口，附加的折叠操作只处理点击时所在窗口。历史版本的 `collapsed` 作为目标分组状态应用，可能在规则再次命中时覆盖已有组的展开 / 折叠状态；当前版本不再由规则控制折叠。
 
 ### 规则级群组字段
 
@@ -377,7 +380,8 @@ schema 1 的群组参数直接放在 `rules[]` 上，没有 `tabGroup` 对象：
 | 旧 `replacement` | 将有效数字捕获转换为 `${title.N}`，命名捕获转换为 `${title.name}`，`$&` 转为 `${title.0}`；旧匹配前 / 后文本引用按全匹配化为空，原有字面量保护后保留 |
 | `titleRule.testText` | 按行拆分、trim、跳过空行，转为 `testCases: [{ "title": "...", "url": "" }]`；移除旧字段 |
 | `rules[].minTabs` | 移入 `rules[].tabGroup.minTabs`，缺省为 1 |
-| `rules[].collapsed` | 移入 `rules[].tabGroup.collapsed`，缺省为 false |
+| `rules[].collapsed` / `rules[].tabGroup.collapsed` | 已移除：读取时忽略并清理，不再输出 |
+| `clickAction: syncRuleCollapse` | 迁移为 `syncCollapseInactive` |
 | 独立群组开关和严格模式 | `tabGroup.enabled` 默认 true，`tabGroup.strictMode` 默认 false |
 | `globalEnabled` | 忽略并移除 |
 | 新增的可选字段 | 未提供时使用默认行为，不保证立即补入 JSON |

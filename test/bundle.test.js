@@ -41,7 +41,7 @@ for (const [name, config] of Object.entries(TARGETS)) {
         onCreated: event('created'),
         onUpdated: event('updated')
       },
-      tabGroups: { async query() { return []; }, async update() {} },
+      tabGroups: { async query() { return []; }, async get(id) { return { id, collapsed: false }; }, async update() {} },
       runtime: {
         onInstalled: event('installed'),
         onStartup: event('startup'),

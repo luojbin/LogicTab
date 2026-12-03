@@ -20,7 +20,7 @@ export function openTitleRuleDialog(rule, onApply) {
   header.append(heading, close);
   const instructions = document.createElement('p');
   instructions.className = 'hint small';
-  instructions.textContent = t('可以直接把左侧提示词复制给 AI，让它引导你描述需求；也可以先在末尾写下想法。把生成的 JSON 贴到右侧，再选择覆盖或合并。合并会追加到现有规则末尾，最后保存并同步即可。');
+  instructions.textContent = t('可以直接把左侧提示词复制给 AI，让它引导你描述需求；也可以先在末尾写下想法。把生成的 JSON 贴到右侧，再选择覆盖或合并。合并会追加到现有规则末尾，最后保存并应用即可。');
   const includeLabel = document.createElement('label');
   includeLabel.className = 'field ai-title-tab-scope';
   const include = document.createElement('select');

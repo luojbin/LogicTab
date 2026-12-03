@@ -70,7 +70,7 @@ const SELECTED_KEY = 'tabpilot:selected-rule-id';
 const GLOBAL_ID = '__global__';
 const GLOBAL_TITLE_ID = '__global-title__';
 /** 有未保存修改时禁止导出，提示文案在按钮提示与状态栏共用。 */
-const UNSAVED_EXPORT_HINT = '有未保存的修改，请先「保存并同步」或「放弃修改」再导出。';
+const UNSAVED_EXPORT_HINT = '有未保存的修改，请先「保存并应用」或「放弃修改」再导出。';
 
 let state = { clickAction: Store.DEFAULT_CLICK_ACTION, language: 'auto', groupsFirst: true, autoUpdateGroupRules: true, showActionResult: true, rules: [], selectedId: null };
 let savedSnapshot = '';
@@ -133,9 +133,11 @@ function setStatus(kind, message, details, target = els.status) {
   target.className = `status ${kind}`;
   target.textContent = '';
 
-  const line = document.createElement('p');
-  line.textContent = message;
-  target.appendChild(line);
+  for (const text of message.split('\n')) {
+    const line = document.createElement('p');
+    line.textContent = text;
+    target.appendChild(line);
+  }
 
   if (Array.isArray(details) && details.length > 0) {
     const list = document.createElement('ul');
@@ -434,7 +436,7 @@ async function addRulesFromWindow() {
     persistSelected();
     renderList();
     renderDetail();
-    setStatus('info', t('已从当前窗口创建 {count} 个规则组，请保存并同步后生效。').replace('{count}', String(generated.length)));
+    setStatus('info', t('已从当前窗口创建 {count} 个规则组，请保存并应用后生效。').replace('{count}', String(generated.length)));
   } catch (err) {
     setStatus('error', t('从当前窗口创建规则组失败。'), [String(err)]);
   } finally {
@@ -450,7 +452,7 @@ function addRule() {
     enabled: true,
     name: t(`新规则组 ${state.rules.length + 1}`),
     color: Store.colorForIndex(state.rules.length),
-    tabGroup: { enabled: true, minTabs: 1, collapsed: false, strictMode: false },
+    tabGroup: { enabled: true, minTabs: 1, strictMode: false },
     note: '',
     patterns: ['']
   };
@@ -1518,26 +1520,6 @@ function renderDetail() {
   enabledSlot.append(enabledInput, enabledSwitch);
   enabledLabel.append(enabledSlot);
 
-  const collapsedLabel = document.createElement('label');
-  collapsedLabel.className = 'field field-switch';
-  collapsedLabel.title = '仅在新建标签页群组或有标签从组外移入时自动折叠，组内跳转不改变折叠状态。';
-  collapsedLabel.append(document.createTextNode('自动折叠'));
-  const collapsedSlot = document.createElement('span');
-  collapsedSlot.className = 'switch-slot';
-  const collapsedInput = document.createElement('input');
-  collapsedInput.type = 'checkbox';
-  collapsedInput.className = 'field-collapsed';
-  collapsedInput.checked = rule.tabGroup.collapsed === true;
-  collapsedInput.setAttribute('aria-label', '自动折叠该标签页群组');
-  const collapsedSwitch = document.createElement('span');
-  collapsedSwitch.className = 'switch-ui';
-  collapsedSwitch.setAttribute('aria-hidden', 'true');
-  collapsedInput.addEventListener('change', () => {
-    rule.tabGroup.collapsed = collapsedInput.checked;
-  });
-  collapsedSlot.append(collapsedInput, collapsedSwitch);
-  collapsedLabel.append(collapsedSlot);
-
   const strictLabel = createGlobalSwitch('严格模式', rule.tabGroup.strictMode === true, checked => {
     rule.tabGroup.strictMode = checked;
   });
@@ -1554,7 +1536,6 @@ function renderDetail() {
   for (const [field, description, id] of [
     [groupLabel, '是否需要创建标签页群组', 'rule-tab-group-description'],
     [thresholdLabel, '窗口内未归组的匹配标签达到阈值才创建；已有同名群组直接加入', 'rule-threshold-description'],
-    [collapsedLabel, '新建标签页群组或有标签从组外移入时自动折叠；组内跳转或刷新保持当前状态。', 'rule-collapse-description'],
     [strictLabel, '页面跳转到不匹配本规则组的网站时，自动移出当前标签页群组。', 'rule-strict-description']
   ]) {
     const card = document.createElement('div');
@@ -1570,7 +1551,7 @@ function renderDetail() {
 
   function syncTabGroupControls() {
     const disabled = rule.tabGroup.enabled === false;
-    [threshold, collapsedInput, strictLabel.querySelector('input')].forEach(input => { input.disabled = disabled; });
+    [threshold, strictLabel.querySelector('input')].forEach(input => { input.disabled = disabled; });
     [...ruleSwitchCards.children].slice(1).forEach(card => card.classList.toggle('disabled', disabled));
   }
   groupBlock.append(ruleSwitchCards);
@@ -1992,7 +1973,7 @@ function renderGlobalDetail() {
 
   const actionHint = document.createElement('p');
   actionHint.className = 'hint small';
-  actionHint.textContent = '同步和按规则整理覆盖所有窗口；按规则整理允许跨组移动，未匹配标签保持原归属。查找重复标签只检查非隐私普通窗口，折叠只影响当前窗口。';
+  actionHint.textContent = '按规则对指定群组的标签页进行整理，可能会跨群组移动标签页，不满足所在群组规则的标签页将被移出群组；其他手动群组保持原状。重新分组覆盖所有窗口，查找重复标签只检查非隐私普通窗口，折叠只影响当前窗口。';
   const orderField = createGlobalSwitch('标签页群组前置', state.groupsFirst, (checked) => {
     state.groupsFirst = checked;
     syncDirtyState();
@@ -2226,9 +2207,10 @@ async function persist(label) {
 
   const stats = await sendSync();
   const summary = stats && typeof stats.grouped === 'number'
-    ? `；同步完成：归组 ${stats.grouped} 个，跳过 ${stats.skipped} 个，失败 ${stats.failed} 个`
+    ? `；${label === '导入' ? '新规则已应用' : '同步完成'}：归组 ${stats.grouped} 个，跳过 ${stats.skipped} 个，失败 ${stats.failed} 个`
     : '';
-  setStatus('ok', `${label}成功，共 ${config.rules.length} 个规则组${summary}`);
+  const hint = label === '导入' ? `\n${t('已在标签页群组内的标签页默认不会被移动，可通过弹出菜单中“按规则重新分组”进行强制分组。')}` : '';
+  setStatus('ok', `${t(`${label}成功，共 ${config.rules.length} 个规则组${summary}`)}${hint}`);
   return true;
 }
 
@@ -2404,7 +2386,7 @@ async function appendFromText(text, label, reportIssue = setStatus) {
     renderDetail();
     savedSnapshot = snapshot();
     const stats = await sendSync();
-    if (stats) setStatus('ok', t('追加导入成功，已保存并同步。'));
+    if (stats) setStatus('ok', `${t('追加导入成功，已保存并应用。')}\n${t('已在标签页群组内的标签页默认不会被移动，可通过弹出菜单中“按规则重新分组”进行强制分组。')}`);
     else setStatus('warn', t('追加导入已保存，但同步失败，请稍后重试。'));
     return true;
   } catch (err) {
@@ -2425,7 +2407,7 @@ async function importFromText(text, label, reportIssue = setStatus) {
 
   const config = parsed.config;
   const confirmed = window.confirm(
-    t(`用导入的配置替换当前配置？\n\n来源：${label}\n规则组数：${config.rules.length}`)
+    t(`用导入的配置替换当前配置？\n原有配置将会丢失，请确保新规则的完整性。\n\n来源：${label}\n规则组数：${config.rules.length}`)
   );
   if (!confirmed) {
     reportIssue('info', '已取消导入');
@@ -2445,7 +2427,7 @@ async function importFromText(text, label, reportIssue = setStatus) {
 
 function changeLanguage(preference) {
   if (preference !== 'auto' && preference !== 'zh' && preference !== 'en') return;
-  // 只改内存状态并立即生效，随「保存并同步」一起落盘
+  // 只改内存状态并立即生效，随「保存并应用」一起落盘
   state.language = preference;
   setLanguage(resolveLanguage(preference));
   applyI18n(document);

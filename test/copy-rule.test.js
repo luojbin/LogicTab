@@ -4,7 +4,7 @@ import { copyRule } from '../src/core/copy-rule.js';
 import { colorForIndex } from '../src/app/store.js';
 
 const source = {
-  id: 'dev', name: '开发', enabled: true, color: 'green', tabGroup: {enabled:true,minTabs:3,collapsed:true,strictMode:true}, note: '环境', patterns: ['*://localhost/*'],
+  id: 'dev', name: '开发', enabled: true, color: 'green', tabGroup: {enabled:true,minTabs:3,strictMode:true}, note: '环境', patterns: ['*://localhost/*'],
   highlight: { enabled: true, border: { sides: ['top'] } },
   titleRule: { enabled: true, rules: [{ titlePattern: '^x', urlPattern: '/(42)$', replacement: '${url.1}' }], testCases: [{ title: 'x', url: 'https://host/42' }] }
 };

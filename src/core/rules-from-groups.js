@@ -32,7 +32,7 @@ export function rulesFromGroups(existing, groups, tabs, windowId, createId) {
     } while (typeof id !== 'string' || !id.trim() || ids.has(id));
     ids.add(id);
     drafts.set(name, { id, name, enabled: true, color: colorOf(group),
-      tabGroup: { enabled: true, collapsed: group.collapsed === true, strictMode: false, minTabs: 1 }, note: '', patterns });
+      tabGroup: { enabled: true, strictMode: false, minTabs: 1 }, note: '', patterns });
   }
   return [...drafts.values()];
 }

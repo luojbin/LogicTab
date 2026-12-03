@@ -121,6 +121,7 @@ test('实际动作层归组事件不会生成手动添加提示',async()=>{
   f.tabs[0].groupId=-1;
   f.api.tabGroups.query=async()=>f.groups;
   f.api.tabGroups.update=async()=>{};
+  f.api.tabGroups.get=async id=>f.groups.find(group=>group.id===id);
   f.api.tabs.group=async()=>{
     f.tabs[0].groupId=3;
     await f.capture();

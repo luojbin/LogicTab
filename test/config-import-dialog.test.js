@@ -9,8 +9,9 @@ function fixture(onImport = async () => false) {
     addEventListener(type, fn) { this.handlers[type] = fn; }, setAttribute() {}, focus() {},
     click() {}, showModal() { this.open = true; },
     close() { this.open = false; this.handlers.close?.(); }, remove() { this.removed = true; } });
-  const nodes = Object.fromEntries(['.close-import', 'form', 'textarea', 'input[type="file"]', '.choose-config-file', '.config-file-name', 'select', '.import-mode-hint', '[role="status"]', 'button[type="submit"]'].map(key => [key, node()]));
-  nodes.select.value = 'append';
+  const nodes = Object.fromEntries(['.close-import', 'form', 'textarea', 'input[type="file"]', '.choose-config-file', '.config-file-name', '[role="status"]', '.append-import', '.replace-import'].map(key => [key, node()]));
+  nodes['.append-import'].value = 'append';
+  nodes['.replace-import'].value = 'replace';
   const dialog = node();
   dialog.querySelector = selector => nodes[selector];
   const context = vm.createContext({ document: { createElement: () => dialog, body: { append() {} } }, t: text => text, applyI18n() {} });
@@ -21,8 +22,8 @@ function fixture(onImport = async () => false) {
 
 test('文件先载入预览，修改内容后清除文件来源；追加和替换复用同一表单', async () => {
   let approved = false, calls = 0;
-  const f = fixture(async event => { calls++; assert.equal(event.currentTarget, f.form); return approved; });
-  assert.equal(f['button[type="submit"]'].value, 'append');
+  const f = fixture(async event => { calls++; assert.equal(event.currentTarget, f.form); assert.equal(event.submitter.value, approved ? 'append' : 'replace'); return approved; });
+  assert.equal(f['.append-import'].value, 'append');
   const file = f['input[type="file"]'];
   file.files = [{ name: 'backup.json', async text() { return '{"schemaVersion":2,"rules":[]}'; } }];
   await file.handlers.change();
@@ -31,13 +32,13 @@ test('文件先载入预览，修改内容后清除文件来源；追加和替�
   assert.equal(f.form.dataset.importLabel, 'backup.json');
   f.textarea.handlers.input();
   assert.equal(f.form.dataset.importLabel, undefined);
-  f.select.value = 'replace'; f.select.handlers.change();
-  assert.equal(f['button[type="submit"]'].value, 'replace');
-  assert.ok(f['.import-mode-hint'].textContent.includes('全局设置'));
-  const event = { preventDefault() {}, currentTarget: f.form, submitter: f['button[type="submit"]'] };
+  assert.match(f.dialog.innerHTML, /class="primary append-import"/);
+  assert.equal(f['.replace-import'].value, 'replace');
+  const event = { preventDefault() {}, currentTarget: f.form, submitter: f['.replace-import'] };
   await f.form.handlers.submit(event);
   assert.equal(f.dialog.open, true, '校验失败或取消确认时保留弹框');
   approved = true;
+  event.submitter = f['.append-import'];
   await f.form.handlers.submit(event);
   assert.equal(f.dialog.open, false);
   assert.equal(f.dialog.removed, true);
@@ -50,7 +51,8 @@ test('读取文件期间禁止导入，读取失败保留原文，关闭后不�
   f.textarea.value = 'original';
   file.files = [{ name: 'slow.json', text: () => new Promise(done => { resolve = done; }) }];
   const reading = file.handlers.change();
-  assert.equal(f['button[type="submit"]'].disabled, true);
+  assert.equal(f['.append-import'].disabled, true);
+  assert.equal(f['.replace-import'].disabled, true);
   await f.form.handlers.submit({ preventDefault() {} });
   assert.equal(calls, 0);
   f.dialog.close();
@@ -62,5 +64,5 @@ test('读取文件期间禁止导入，读取失败保留原文，关闭后不�
   await failed['input[type="file"]'].handlers.change();
   assert.equal(failed.textarea.value, 'draft');
   assert.equal(failed['[role="status"]'].className, 'status error');
-  assert.equal(failed['button[type="submit"]'].disabled, false);
+  assert.equal(failed['.append-import'].disabled, false);
 });

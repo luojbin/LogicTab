@@ -30,8 +30,7 @@ const DEFAULT_MIN_TABS = 1;
 
 /**
  * 点击工具栏图标的行为：
- *   sync                  仅同步（v1.2.0 之前的默认行为）
- *   syncRuleCollapse      同步后按规则里的「自动折叠」折叠分组
+ *   actionMenu            弹出动作菜单（旧 sync 配置迁移至此）
  *   syncCollapseInactive  同步后折叠不含活动标签的分组
  *   syncCollapseAll       同步后折叠所有分组
  *   renameTab             打开活动标签页的快捷重命名表单
@@ -69,7 +68,7 @@ const DEFAULT_CONFIG = {
       enabled: true,
       name: '开发',
       color: 'green',
-      tabGroup: { enabled: true, minTabs: 1, collapsed: false, strictMode: false },
+      tabGroup: { enabled: true, minTabs: 1, strictMode: false },
       note: '本地开发环境',
       patterns: ['*://localhost:*/*'],
       highlight: {
@@ -269,13 +268,13 @@ function validateConfig(raw, options) {
     if (rule.enabled !== undefined && typeof rule.enabled !== 'boolean') {
       report(`${where}.enabled 必须是布尔值`);
     }
-    for (const field of ['minTabs', 'collapsed', 'strictMode']) {
+    for (const field of ['minTabs', 'strictMode']) {
       if (field in rule) report(`${where}.${field} 已移至 tabGroup.${field}`);
     }
     if (rule.tabGroup !== undefined) {
       if (!isPlainObject(rule.tabGroup)) report(`${where}.tabGroup 必须是对象`);
       else {
-        for (const field of ['enabled', 'collapsed', 'strictMode']) {
+        for (const field of ['enabled', 'strictMode']) {
           if (rule.tabGroup[field] !== undefined && typeof rule.tabGroup[field] !== 'boolean') report(`${where}.tabGroup.${field} 必须是布尔值`);
         }
         if (rule.tabGroup.minTabs !== undefined && (!Number.isInteger(rule.tabGroup.minTabs) || rule.tabGroup.minTabs < 1)) report(`${where}.tabGroup.minTabs 必须是 >= 1 的整数`);
@@ -413,6 +412,7 @@ async function resetConfig() {
 
 /** 读取点击行为配置，未知值回退到「弹出动作菜单」。 */
 function normalizeClickAction(value) {
+  if (value === 'syncRuleCollapse') return 'syncCollapseInactive';
   return CLICK_ACTIONS.includes(value) ? value : DEFAULT_CLICK_ACTION;
 }
 

@@ -165,6 +165,7 @@ export async function startPopup(api = browser, doc = document, view = window, r
         const button = doc.createElement('button');
         button.type = 'button';
         button.textContent = t(label);
+        if (action === 'organizeByRules') button.title = t('按规则对指定群组的标签页进行整理，可能会跨群组移动标签页，不满足所在群组规则的标签页将被移出群组；其他手动群组保持原状。');
         button.addEventListener('click', async () => {
           if (busy) return;
           busy = true;

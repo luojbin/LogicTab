@@ -10,7 +10,7 @@ import { markAutomaticGrouping, clearAutomaticGrouping, finishAutomaticGrouping 
  * 这是唯一直接调用 browser.tabs.group / browser.tabGroups.* 的层，
  * 规则引擎只产出“命中了哪条规则”，不关心浏览器 API。
  *
- * 一条规则对应一个分组，分组属性取自规则的 name / color 及 tabGroup.collapsed。
+ * 一条规则对应一个分组，规则仅决定 name / color，不声明折叠状态。
  */
 function nameOf(rule) {
   return rule && typeof rule.name === 'string' ? rule.name : '';
@@ -29,8 +29,19 @@ function buildGroupPatch(group, rule) {
   return patch;
 }
 
+/** 保障本次插件移入的标签可见；不干预原组成员或手动折叠。 */
+async function expandArrivals(groupId, windowId, tabIds) {
+  if (!tabIds.length) return;
+  const group = await browser.tabGroups.get(groupId);
+  if (!group || group.collapsed !== true) return;
+  const tabs = await browser.tabs.query({ windowId });
+  if (tabs.some(tab => tab.groupId === groupId && tabIds.includes(tab.id))) {
+    await browser.tabGroups.update(groupId, { collapsed: false });
+  }
+}
+
 /**
- * @param {object} rule 命中的规则，其 name / color / tabGroup.collapsed 决定分组属性
+ * @param {object} rule 命中的规则，其 name / color 决定分组属性
  * @param {object} tab 触发事件的标签页，默认保留其在其他群组中的归属
  * @param {Array<object>} [companions] 同一规则下要一起归组的其他标签页
  */
@@ -77,15 +88,14 @@ async function applyRule(rule, tab, companions, options = {}) {
         clearAutomaticGrouping(tabIds);
         throw err;
       }
-      // 自动折叠仅在实际有标签入组成功后触发；关闭也不主动展开已有组。
-      if (groupOptions.collapsed === true) patch.collapsed = true;
     }
     if (Object.keys(patch).length > 0) await browser.tabGroups.update(existing.id, patch);
+    await expandArrivals(existing.id, windowId, tabIds);
     return { ok: true, skipped: !entering, groupId: existing.id, created: false, tabIds };
   }
 
   // 先建组，再单独设属性：tabs.group 的 createProperties 只保证支持 windowId，
-  // title / color / collapsed 用 tabGroups.update 设置才是跨浏览器都稳的路径。
+  // title / color 用 tabGroups.update 设置才是跨浏览器都稳的路径。
   markAutomaticGrouping(tabIds);
   let groupId;
   try {
@@ -97,10 +107,8 @@ async function applyRule(rule, tab, companions, options = {}) {
   }
 
   const updateProperties = { title: groupName, color: colorOf(rule) };
-  if (typeof groupOptions.collapsed === 'boolean') {
-    updateProperties.collapsed = groupOptions.collapsed;
-  }
   await browser.tabGroups.update(groupId, updateProperties);
+  await expandArrivals(groupId, windowId, tabIds);
 
   return { ok: true, skipped: false, groupId, created: true, tabIds };
 }

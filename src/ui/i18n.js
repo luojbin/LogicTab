@@ -37,7 +37,7 @@ const EN = {
   '请手动复制已选中的提示词。': 'Copy the selected prompt manually.',
   '让 AI 帮我写…': 'Let AI help me write…',
   '关闭': 'Close',
-  '可以直接把左侧提示词复制给 AI，让它引导你描述需求；也可以先在末尾写下想法。把生成的 JSON 贴到右侧，再选择覆盖或合并。合并会追加到现有规则末尾，最后保存并同步即可。': 'Copy the prompt on the left to an AI and let it help you describe what you need, or add your ideas at the end first. Paste the generated JSON on the right, then replace or merge. Merging appends rules; save and sync when you are ready.',
+  '可以直接把左侧提示词复制给 AI，让它引导你描述需求；也可以先在末尾写下想法。把生成的 JSON 贴到右侧，再选择覆盖或合并。合并会追加到现有规则末尾，最后保存并应用即可。': 'Copy the prompt on the left to an AI and let it help you describe what you need, or add your ideas at the end first. Paste the generated JSON on the right, then replace or merge. Merging appends rules; save and apply when you are ready.',
   '标签页信息': 'Tab information',
   '不带标签页信息': 'Do not include tab information',
   '带当前规则组的标签页信息': 'Include tabs matching this rule group',
@@ -100,7 +100,8 @@ const EN = {
 
   '标签页重命名': 'Rename tab',
   '查找重复标签': 'Find duplicate tabs',
-  '按规则整理标签页': 'Organize tabs by rules',
+  '按规则对指定群组的标签页进行整理，可能会跨群组移动标签页，不满足所在群组规则的标签页将被移出群组；其他手动群组保持原状。': 'Organize tabs in the specified groups by rules. Tabs may move between groups. Tabs that do not match their current group’s rules will be removed from that group; other manual groups stay unchanged.',
+  '按规则重新分组': 'Regroup tabs by rules',
   '正在查找重复标签…': 'Looking for duplicate tabs…',
   '没有找到重复网页。': 'No duplicate pages found.',
   '{urls} 个重复网址，共 {tabs} 个标签页': 'Repeated URLs ({urls}) · Open copies ({tabs})',
@@ -112,7 +113,7 @@ const EN = {
   '无法读取标签页或标签组，请重新打开面板。': 'Could not read tabs or tab groups. Reopen the popup to try again.',
   '标签页已变化或无法切换，请重新打开面板。': 'The tab has changed or could not be focused. Reopen the popup to refresh the list.',
   '弹出动作菜单': 'Show action menu',
-  '同步和按规则整理覆盖所有窗口；按规则整理允许跨组移动，未匹配标签保持原归属。查找重复标签只检查非隐私普通窗口，折叠只影响当前窗口。': 'Sync and organize cover all windows. Organizing can move tabs between groups; unmatched tabs keep their groups. Duplicate search covers regular, non-private windows. Collapsing affects only the current window.',
+  '按规则对指定群组的标签页进行整理，可能会跨群组移动标签页，不满足所在群组规则的标签页将被移出群组；其他手动群组保持原状。重新分组覆盖所有窗口，查找重复标签只检查非隐私普通窗口，折叠只影响当前窗口。': 'Organize tabs in the specified groups by rules. Tabs may move between groups. Tabs that do not match their current group’s rules will be removed from that group; other manual groups stay unchanged. Regrouping covers all windows. Duplicate search covers regular, non-private windows. Collapsing affects only the current window.',
 
   '规则已删除；页面暂时无法更新，请确认网站访问权限并刷新页面。': 'Rule deleted, but the page could not be updated. Check website access permissions and reload the page.',
   '前往配置页': 'Settings',
@@ -140,13 +141,11 @@ const EN = {
   '规则已保存；页面暂时无法应用，请确认网站访问权限并刷新页面。': 'Rule saved, but it could not be applied. Check website access permissions and reload the page.',
   '无法读取目标页面，请关闭窗口后重新操作。': 'Could not read the target page. Close this window and try again.',
 
-  '新建标签页群组或有标签从组外移入时自动折叠；组内跳转或刷新保持当前状态。': 'Collapse when a group is created or tabs enter from outside. Keep its current state during navigation or reloads within the group.',
-  '仅在新建标签页群组或有标签从组外移入时自动折叠，组内跳转不改变折叠状态。': 'Only auto-collapse when creating a group or moving tabs into it. Navigation within the group does not change its collapse state.',
   '新建空白规则': 'New blank rule',
   '基于现有标签页群组创建': 'Create from existing tab groups',
   '当前窗口没有可生成规则组的标签页群组：已有同名规则组，或组内没有可用的网站。': 'No tab groups to create rules from in this window: matching rules already exist, or the groups have no supported websites.',
   '从当前窗口创建规则组失败。': 'Could not create rule groups from this window.',
-  '已从当前窗口创建 {count} 个规则组，请保存并同步后生效。': 'Created {count} rule groups from this window. Save and sync to apply them.',
+  '已从当前窗口创建 {count} 个规则组，请保存并应用后生效。': 'Created {count} rule groups from this window. Save and apply to activate them.',
 
   '拖拽调整规则顺序，保存后生效': 'Drag to reorder rules; save to apply',
   '追加导入…': 'Append import…',
@@ -164,7 +163,7 @@ const EN = {
   '将规则组追加到末尾并保存当前配置？保留当前全局设置，同名规则组加上“-导入”后缀。':
     'Append these rule groups and save the current configuration? Current global settings are kept. Duplicate names get a “-导入” suffix.',
   '追加导入失败，当前配置未改变。': 'Append import failed. Current config has not changed.',
-  '追加导入成功，已保存并同步。': 'Append import complete. Config saved and synced.',
+  '追加导入成功，已保存并应用。': 'Append import complete. Config saved and applied.',
   '追加导入已保存，但同步失败，请稍后重试。': 'Appended rule groups saved, but sync failed. Try syncing again later.',
   '追加导入失败。': 'Append import failed.',
 
@@ -206,7 +205,7 @@ const EN = {
   // 页面框架
   'TabPilot 设置': 'TabPilot Settings',
   '启用自动归组': 'Enable auto-grouping',
-  '保存并同步': 'Save & sync',
+  '保存并应用': 'Save & apply',
   '放弃修改': 'Discard changes',
   '恢复默认': 'Restore defaults',
   '导出 JSON': 'Export JSON',
@@ -225,15 +224,13 @@ const EN = {
   '配置管理': 'Config management',
   '全局选项': 'Global options',
   '点击插件图标': 'Icon click behavior',
-  '仅同步（检查未归组的标签）': 'Sync only (check for ungrouped tabs)',
-  '同步并按规则折叠标签页群组': 'Sync and collapse groups by rule',
-  '同步并折叠非活动标签页群组': 'Sync and collapse inactive groups',
-  '同步并折叠所有标签页群组': 'Sync and collapse all groups',
+  '折叠非活动标签页群组': 'Collapse inactive groups',
+  '折叠所有标签页群组': 'Collapse all groups',
   '点图标时先同步，再按所选方式折叠标签页群组；折叠只影响点击时所在的窗口。':
     'On click: sync first, then collapse as selected; collapsing only affects the window you clicked in.',
   '导出已保存的配置，或从 JSON 文件导入并替换配置。':
     'Export the saved config, or import and replace it from a JSON file.',
-  '有未保存的修改，请先「保存并同步」或「放弃修改」再导出。':
+  '有未保存的修改，请先「保存并应用」或「放弃修改」再导出。':
     'You have unsaved changes. Save or discard them before exporting.',
   '删除已保存的配置，回到内置默认规则':
     'Delete the saved config and restore the built-in defaults',
@@ -297,8 +294,6 @@ const EN = {
   '可选，例如「开发环境」': 'Optional, e.g. Development environment',
   '启用': 'Enabled',
   '启用该规则组': 'Enable this rule group',
-  '自动折叠': 'Auto-collapse',
-  '自动折叠该标签页群组': 'Auto-collapse this group',
   '匹配路径': 'Match patterns',
   '匹配路径 {n}': 'Match pattern {n}',
   '每条规则至少保留一条匹配路径': 'Each rule needs at least one match pattern',
@@ -399,6 +394,10 @@ const EN = {
   '保存': 'Save',
   '导入': 'Import',
   '保存成功': 'Saved',
+  '已在标签页群组内的标签页默认不会被移动，可通过弹出菜单中“按规则重新分组”进行强制分组。': 'Tabs already in tab groups are not moved by default. Use “Regroup tabs by rules” in the popup action menu to force regrouping.',
+  '追加导入': 'Append import',
+  '替换导入': 'Replace import',
+  '追加导入仅追加规则组，保留当前全局设置；替换导入将替换全部配置。执行前会再次确认。': 'Append import adds rule groups and preserves current global settings; replace import replaces the entire configuration. You will be asked to confirm before importing.',
   '导入成功': 'Imported',
   '已取消导入': 'Import cancelled',
   '删除自定义配置并恢复内置默认规则？':
@@ -447,8 +446,8 @@ const PATTERNS = [
     'Saved: $1 rule groups; sync done: $2 grouped, $3 skipped, $4 failed'
   ],
   [
-    /^导入成功，共 (\d+) 个规则组；同步完成：归组 (\d+) 个，跳过 (\d+) 个，失败 (\d+) 个$/,
-    'Imported: $1 rule groups; sync done: $2 grouped, $3 skipped, $4 failed'
+    /^导入成功，共 (\d+) 个规则组；新规则已应用：归组 (\d+) 个，跳过 (\d+) 个，失败 (\d+) 个$/,
+    'Imported: $1 rule groups; new rules applied: $2 grouped, $3 skipped, $4 failed'
   ],
   [/^已导出 (\d+) 个规则组到 (.+)$/, 'Exported $1 rule groups to $2'],
   [
@@ -475,8 +474,8 @@ const PATTERNS = [
     'Current config: built-in defaults, $1 rule groups'
   ],
   [
-    /^用导入的配置替换当前配置？\n\n来源：(.+)\n规则组数：(\d+)$/,
-    'Replace the current config with the imported one?\n\nSource: $1\nRule groups: $2'
+    /^用导入的配置替换当前配置？\n原有配置将会丢失，请确保新规则的完整性。\n\n来源：(.+)\n规则组数：(\d+)$/,
+    'Replace the current config with the imported one?\nYour existing configuration will be lost. Please ensure the new rules are complete.\n\nSource: $1\nRule groups: $2'
   ],
   [
     /^(.+)失败，请修正以下问题：$/,
@@ -486,7 +485,7 @@ const PATTERNS = [
   [/^配置内容为空$/, 'Config is empty'],
   [/^rules 必须是数组$/, 'rules must be an array'],
   [/^strictMode 已移至 rules\[\]\.tabGroup\.strictMode$/, 'strictMode has moved to rules[].tabGroup.strictMode'],
-  [/^(.+)\.(minTabs|collapsed|strictMode) 已移至 tabGroup\.\2$/, '$1.$2 has moved to $1.tabGroup.$2'],
+  [/^(.+)\.(minTabs|strictMode) 已移至 tabGroup\.\2$/, '$1.$2 has moved to $1.tabGroup.$2'],
   [/^(.+)\.testText 已改为 testCases$/, 'Use $1.testCases instead of $1.testText'],
   [/^(.+)\.testCases\[(\d+)\] 必须包含 title 和 url 字符串$/, '$1.testCases[$2] must contain title and url strings'],
   [

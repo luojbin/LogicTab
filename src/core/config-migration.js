@@ -27,9 +27,29 @@ function migrateReplacement(pattern, replacement) {
     });
 }
 
+/** 移除已停用的折叠声明，旧动作迁移到显式折叠非活动组。 */
+function removeLegacyCollapse(raw) {
+  const config = { ...raw };
+  if (config.clickAction === 'sync') config.clickAction = 'actionMenu';
+  if (config.clickAction === 'syncRuleCollapse') config.clickAction = 'syncCollapseInactive';
+  if (Array.isArray(config.rules)) config.rules = config.rules.map(rule => {
+    if (!rule || typeof rule !== 'object' || Array.isArray(rule)) return rule;
+    const next = { ...rule };
+    delete next.collapsed;
+    if (next.tabGroup && typeof next.tabGroup === 'object' && !Array.isArray(next.tabGroup)) {
+      next.tabGroup = { ...next.tabGroup };
+      delete next.tabGroup.collapsed;
+    }
+    return next;
+  });
+  return config;
+}
+
 /** 正式 schema 1 直接迁移至当前 schema 2；不支持未发布的中间格式。 */
 export function migrateConfig(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.schemaVersion !== 1) return raw;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  if (raw.schemaVersion === 2) return removeLegacyCollapse(raw);
+  if (raw.schemaVersion !== 1) return raw;
   const config = JSON.parse(JSON.stringify(raw));
   config.schemaVersion = 2;
   if (!Array.isArray(config.rules)) return config;
@@ -38,7 +58,6 @@ export function migrateConfig(raw) {
     const fallback = {
       enabled: true,
       minTabs: rule.minTabs === undefined ? 1 : rule.minTabs,
-      collapsed: rule.collapsed === undefined ? false : rule.collapsed,
       strictMode: rule.strictMode === undefined ? (config.strictMode === undefined ? false : config.strictMode) : rule.strictMode
     };
     if (rule.tabGroup === undefined) rule.tabGroup = fallback;
@@ -65,5 +84,5 @@ export function migrateConfig(raw) {
     }
   }
   if (typeof config.strictMode === 'boolean') delete config.strictMode;
-  return config;
+  return removeLegacyCollapse(config);
 }

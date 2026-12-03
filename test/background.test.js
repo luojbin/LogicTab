@@ -213,7 +213,7 @@ test('命中内置默认规则时创建分组并记日志', async () => {
   assert.deepEqual(state.groupCalls[0].createProperties, { windowId: 7 });
   // 建组后统一通过 tabGroups.update 设置标题/颜色/折叠
   assert.deepEqual(state.updateCalls, [
-    { id: 42, patch: { title: '开发', color: 'green', collapsed: false } }
+    { id: 42, patch: { title: '开发', color: 'green' } }
   ]);
 
   const hit = Logger.recent().find((entry) => entry.message === '命中规则并执行动作');
@@ -384,12 +384,12 @@ test('setConfig 保存后自动同步已打开的标签页', async () => {
   assert.equal(result.sync.grouped, 1);
 });
 
-test('工具栏按钮触发全量同步', async () => {
+test('工具栏重新分组按钮处理所有窗口', async () => {
   reset();
   state.storedConfig = configWith([rule()]);
   state.tabsByWindow[5] = [{ id: 11, windowId: 5, url: 'http://localhost:3000/', groupId: -1 }];
 
-  await sendMessage({ type: 'toolbar-execute', windowId: 5 }, { url: browser.runtime.getURL('src/ui/popup.html') });
+  await sendMessage({ type: 'toolbar-execute', windowId: 5, action: 'organizeByRules' }, { url: browser.runtime.getURL('src/ui/popup.html') });
 
   assert.equal(state.groupCalls.length, 1);
 });
@@ -645,12 +645,12 @@ test('配置变化会通知所有页面刷新标识', async () => {
   assert.deepEqual(state.pageMessages[0], { tabId: 7, message: { type: 'tabpilot:refresh' } });
 });
 
-test('点击行为：配置为仅同步，不折叠任何分组', async () => {
+test('内部同步不折叠任何分组', async () => {
   reset();
   state.storedConfig = configWith([rule({})]);
   state.existingGroups = [{ id: 1, title: '开发', collapsed: false, windowId: 3 }];
 
-  const result = await Background.handleToolbarClick({ windowId: 3 });
+  const result = await Background.handleToolbarClick({ windowId: 3 }, 'sync');
 
   assert.equal(result.action, undefined, '仅同步不返回折叠信息');
   assert.deepEqual(state.updateCalls, []);
@@ -689,7 +689,7 @@ test('点击行为：syncCollapseInactive 跳过包含活动标签的分组', as
   assert.deepEqual(state.updateCalls, [{ id: 1, patch: { collapsed: true } }]);
 });
 
-test('点击行为：syncRuleCollapse 只折叠开启了「自动折叠」的规则分组', async () => {
+test('旧 syncRuleCollapse 动作迁移为折叠非活动群组', async () => {
   reset();
   state.storedConfig = {
     schemaVersion: 1,
@@ -706,10 +706,11 @@ test('点击行为：syncRuleCollapse 只折叠开启了「自动折叠」的规
     { id: 3, title: '手动分组', collapsed: false, windowId: 3 }
   ];
 
+  state.tabsByWindow[3] = [{ id: 1, windowId: 3, groupId: 1, active: true, url: 'https://example.com/' }];
   const result = await Background.handleToolbarClick({ windowId: 3 });
 
-  assert.equal(result.collapsed, 1);
-  assert.deepEqual(state.updateCalls, [{ id: 1, patch: { collapsed: true } }]);
+  assert.equal(result.collapsed, 2);
+  assert.deepEqual(state.updateCalls, [{ id: 2, patch: { collapsed: true } }, { id: 3, patch: { collapsed: true } }]);
 });
 
 test('点击行为：旧配置 globalEnabled=false 不再阻止折叠', async () => {
@@ -744,14 +745,14 @@ test('syncAll：开启分组前置才整理，旧全局开关不生效', async (
 
 test('popup 动作：返回本地化结果，不向网页发送提示', async () => {
   reset();
-  state.storedConfig = { ...configWith([]), language: 'zh' };
+  state.storedConfig = { ...configWith([]), clickAction: 'organizeByRules', language: 'zh' };
   const result = await sendMessage({ type: 'toolbar-execute', windowId: 1 }, { url: browser.runtime.getURL('src/ui/popup.html') });
   assert.equal(result.ok, true);
-  assert.equal(result.text, 'TabPilot：同步完成');
+  assert.equal(result.text, 'TabPilot：重新分组完成');
   assert.deepEqual(state.pageMessages, []);
   state.storedConfig.globalEnabled = false;
   const resultWithLegacyFlag = await Background.executeToolbarClick({ windowId: 1 });
-  assert.equal(resultWithLegacyFlag.text, 'TabPilot：同步完成');
+  assert.equal(resultWithLegacyFlag.text, 'TabPilot：重新分组完成');
 });
 
 test('popup 动作：拒绝网页来源与非法窗口', async () => {
@@ -805,7 +806,7 @@ test('导航折叠例外：当前标签仍在展开的原组时保留展开，�
   assert.equal(state.groupCalls.length,0);
 });
 
-test('自动折叠：后台标签组内导航不折叠，组外进入才折叠',async()=>{
+test('规则旧折叠字段不影响后台入组或组内导航',async()=>{
   for(const [active,groupId] of [[false,42],[true,-1],[true,8]]){
     reset();
     state.storedConfig=configWith([rule({collapsed:true})]);
@@ -814,12 +815,12 @@ test('自动折叠：后台标签组内导航不折叠，组外进入才折叠',
     state.tabsByWindow={1:[tab]};
     listeners.updated[0](1,{url:tab.url},tab);
     await Background.flush();
-    assert.deepEqual(state.updateCalls,groupId === -1 ? [{id:42,patch:{collapsed:true}}] : []);
+    assert.deepEqual(state.updateCalls,[]);
     if (groupId === 8) assert.equal(state.groupCalls.length, 0, '其他群组中的标签不会被自动拉走');
   }
 });
 
-test('自动折叠：已在组内时创建/同步不改变状态，显式按规则折叠仍执行',async()=>{
+test('组内刷新和同步不改变状态，显式折叠动作仍执行',async()=>{
   reset();
   state.storedConfig=configWith([rule({collapsed:true})]);
   state.existingGroups=[{id:42,windowId:1,title:'开发',color:'green',collapsed:false}];
@@ -831,7 +832,7 @@ test('自动折叠：已在组内时创建/同步不改变状态，显式按规�
   state.updateCalls=[];
   await Background.syncAll({includeGrouped:true});
   assert.deepEqual(state.updateCalls,[]);
-  await Background.collapseGroups('syncRuleCollapse',state.storedConfig,1);
+  await Background.collapseGroups('syncCollapseAll',state.storedConfig,1);
   assert.deepEqual(state.updateCalls,[{id:42,patch:{collapsed:true}}]);
 });
 
@@ -972,7 +973,7 @@ test('保存旧全局严格配置：迁移到规则，落盘不再包含全局 s
   assert.deepEqual(state.storedConfig.rules.map(rule=>rule.tabGroup.strictMode),[true,false]);
 });
 
-test('自动折叠：创建新组时执行，阈值同批重复命中不重复入组或折叠',async()=>{
+test('创建新组不声明折叠，阈值同批重复命中不重复入组',async()=>{
   reset();state.storedConfig=configWith([rule({collapsed:true,minTabs:2})]);
   const first={id:1,index:0,windowId:1,groupId:-1,url:'http://localhost:3000/a'};
   const second={id:2,index:1,windowId:1,groupId:-1,url:'http://localhost:3000/b'};
@@ -982,12 +983,12 @@ test('自动折叠：创建新组时执行，阈值同批重复命中不重复�
     listeners.updated[0](2,{url:second.url},{...second});
     await Background.flush();
     assert.equal(state.groupCalls.length,1);
-    assert.equal(state.updateCalls.filter(call=>call.patch.collapsed===true).length,1);
-    assert.equal(state.existingGroups[0].collapsed,true);
+    assert.equal(state.updateCalls.filter(call=>call.patch.collapsed!==undefined).length,0);
+    assert.equal(state.existingGroups[0].collapsed,false);
   });
 });
 
-test('自动折叠：当前标签已入组，阈值带入其他标签时仍触发折叠',async()=>{
+test('当前活动标签已在组内，带入后台标签不改变展开状态',async()=>{
   reset();state.storedConfig=configWith([rule({collapsed:true,minTabs:2})]);
   state.existingGroups=[{id:42,windowId:1,title:'开发',color:'green',collapsed:false}];
   const current={id:1,index:0,windowId:1,groupId:42,active:true,url:'http://localhost:3000/a'};
@@ -995,11 +996,11 @@ test('自动折叠：当前标签已入组，阈值带入其他标签时仍触�
   await withGroupPositionUpdates(async()=>{
     listeners.updated[0](1,{url:current.url},{...current});await Background.flush();
     assert.deepEqual(state.groupCalls,[{tabIds:[2],groupId:42}]);
-    assert.deepEqual(state.updateCalls,[{id:42,patch:{collapsed:true}}]);
+    assert.deepEqual(state.updateCalls,[]);
   });
 });
 
-test('自动折叠：关闭时不展开已有折叠组，组内后台刷新也保持折叠',async()=>{
+test('后台标签入组展开折叠组，组内刷新不重复更新',async()=>{
   reset();state.storedConfig=configWith([rule({collapsed:false})]);
   state.existingGroups=[{id:42,windowId:1,title:'开发',color:'green',collapsed:true}];
   const tab={id:1,index:0,windowId:1,groupId:-1,url:'http://localhost:3000/'};
@@ -1007,9 +1008,9 @@ test('自动折叠：关闭时不展开已有折叠组，组内后台刷新也�
   await withGroupPositionUpdates(async()=>{
     listeners.updated[0](1,{url:tab.url},{...tab});await Background.flush();
     assert.equal(tab.groupId,42);
-    assert.deepEqual(state.updateCalls,[]);
+    assert.deepEqual(state.updateCalls,[{id:42,patch:{collapsed:false}}]);
     listeners.updated[0](1,{status:'complete'},{...tab});await Background.flush();
-    assert.deepEqual(state.updateCalls,[]);
+    assert.deepEqual(state.updateCalls,[{id:42,patch:{collapsed:false}}]);
     assert.equal(state.groupCalls.length,1);
   });
 });
@@ -1028,7 +1029,7 @@ test('自动折叠：入组失败时不折叠目标组',async()=>{
   }finally{browser.tabs.group=original;}
 });
 
-test('自动折叠：入组过程临时展开已折叠组时，入组成功后仍折叠',async()=>{
+test('浏览器已将活动标签目标组展开时，插件不重复更新或折回',async()=>{
   reset();state.storedConfig=configWith([rule({collapsed:true})]);
   state.existingGroups=[{id:42,windowId:1,title:'开发',color:'green',collapsed:true}];
   const tab={id:1,index:0,windowId:1,groupId:-1,active:true,url:'http://localhost:3000/'};
@@ -1041,8 +1042,8 @@ test('自动折叠：入组过程临时展开已折叠组时，入组成功后�
       return id;
     };
     listeners.updated[0](1,{url:tab.url},{...tab});await Background.flush();
-    assert.equal(state.existingGroups[0].collapsed,true);
-    assert.deepEqual(state.updateCalls,[{id:42,patch:{collapsed:true}}]);
+    assert.equal(state.existingGroups[0].collapsed,false);
+    assert.deepEqual(state.updateCalls,[]);
   });
 });
 
@@ -1086,14 +1087,13 @@ test('规则归属与浏览器群组分离：关闭群组或阈值不足仍下�
   }
 });
 
-test('群组关闭不会主动删除已有组，也不参与按规则折叠', async () => {
+test('群组关闭不会主动删除或改动已有群组', async () => {
   reset();
   state.storedConfig = { schemaVersion: 2, rules: [rule({ tabGroup: { enabled: false, collapsed: true, strictMode: true } })] };
   state.existingGroups = [{ id: 42, windowId: 1, title: '开发', collapsed: false }];
   const tab = { ...localhostTab(1, 1), groupId: 42 };
   state.tabsByWindow = { 1: [tab] };
   await Background.syncAll({ includeGrouped: true });
-  await Background.collapseGroups('syncRuleCollapse', state.storedConfig, 1);
   assert.equal(state.groupCalls.length, 0);
   assert.equal(state.updateCalls.length, 0);
   assert.equal(state.ungroupCalls.length, 0);
@@ -1294,7 +1294,7 @@ test('按规则整理图标动作允许跨组移动，未匹配、关闭群组�
     const response = await sendMessage({ type: 'toolbar-execute', windowId: 1 }, sender);
     assert.equal(response.ok, true);
     assert.equal(response.result.action, 'organizeByRules');
-    assert.match(response.text, /整理完成/);
+    assert.match(response.text, /重新分组完成/);
     assert.deepEqual(state.groupCalls, [{ tabIds: [1], groupId: 42 }]);
     assert.deepEqual(tabs.map(tab => tab.groupId), [42, 99, 99, 99]);
     assert.deepEqual(state.ungroupCalls, []);
@@ -1331,7 +1331,7 @@ test('缺省配置使用动作菜单并开启群组前置，已保存的明确�
   }
   state.storedConfig = { schemaVersion: 2, rules: [], clickAction: 'sync', groupsFirst: false };
   const { config } = await store.loadConfig();
-  assert.equal(config.clickAction, 'sync');
+  assert.equal(config.clickAction, 'actionMenu');
   assert.equal(config.groupsFirst, false);
 });
 
@@ -1447,4 +1447,125 @@ test('建组前按最新游离状态重算阈值，不沿用排队事件的旧�
   assert.equal(results[0].reason, 'below-threshold');
   assert.equal(results[0].count, 1);
   assert.equal(state.groupCalls.length, 0);
+});
+
+test('插件移入标签时展开目标折叠组，不区分活动状态或批量陪同', async () => {
+  for (const scenario of ['target-active', 'companion-active', 'background', 'active-already-inside']) {
+    reset();
+    state.storedConfig = configWith([rule({ minTabs: 2 })]);
+    state.existingGroups = [{ id: 42, windowId: 1, title: '开发', color: 'green', collapsed: true }];
+    const target = { id: 1, windowId: 1, groupId: -1, active: scenario === 'target-active', url: 'http://localhost:3000/a' };
+    const companion = { id: 2, windowId: 1, groupId: scenario === 'active-already-inside' ? 42 : -1,
+      active: ['companion-active', 'active-already-inside'].includes(scenario), url: 'http://localhost:3000/b' };
+    state.tabsByWindow[1] = [target, companion];
+    await withGroupPositionUpdates(async () => {
+      Background.schedule(target); await Background.flush();
+      assert.deepEqual(state.updateCalls, [{ id: 42, patch: { collapsed: false } }], scenario);
+      assert.equal(state.existingGroups[0].collapsed, false);
+    });
+  }
+});
+
+test('用户手动折叠后的组内刷新、标签激活及手动拖入不触发插件展开', async () => {
+  reset(); state.storedConfig = configWith([rule()]);
+  state.existingGroups = [{ id: 42, windowId: 1, title: '开发', color: 'green', collapsed: true }];
+  const tab = { id: 1, windowId: 1, groupId: 42, active: true, url: 'http://localhost:3000/a' };
+  state.tabsByWindow[1] = [tab];
+  listeners.updated[0](1, { status: 'complete' }, tab); await Background.flush();
+  await listeners.activated[0]({ tabId: 1, windowId: 1 });
+  listeners.updated[0](1, { groupId: 42 }, tab); await Background.flush();
+  assert.deepEqual(state.groupCalls, []);
+  assert.deepEqual(state.updateCalls, []);
+});
+
+test('入组后活动状态不影响展开，已移出目标组时不展开', async () => {
+  for (const change of ['activate', 'deactivate', 'move-away']) {
+    reset(); state.storedConfig = configWith([rule()]);
+    state.existingGroups = [{ id: 42, windowId: 1, title: '开发', color: 'green', collapsed: true }];
+    const tab = { id: 1, windowId: 1, groupId: -1, active: change !== 'activate', url: 'http://localhost:3000/a' };
+    state.tabsByWindow[1] = [tab];
+    await withGroupPositionUpdates(async () => {
+      const group = browser.tabs.group;
+      browser.tabs.group = async options => {
+        const id = await group(options);
+        if (change === 'activate') tab.active = true;
+        if (change === 'deactivate') tab.active = false;
+        if (change === 'move-away') tab.groupId = 99;
+        return id;
+      };
+      Background.schedule({ ...tab }); await Background.flush();
+      assert.deepEqual(state.updateCalls, change !== 'move-away' ? [{ id: 42, patch: { collapsed: false } }] : []);
+    });
+  }
+});
+
+test('显式折叠所有组可覆盖入组可见性展开，旧配置保存时清除折叠字段和动作', async () => {
+  reset();
+  state.storedConfig = configWith([rule({ collapsed: true })]);
+  state.existingGroups = [{ id: 42, windowId: 1, title: '开发', color: 'green', collapsed: true }];
+  state.tabsByWindow[1] = [{ id: 1, windowId: 1, groupId: -1, active: true, url: 'http://localhost:3000/a' }];
+  await withGroupPositionUpdates(async () => {
+    await Background.handleToolbarClick({ windowId: 1 }, 'syncCollapseAll');
+    assert.deepEqual(state.updateCalls, [{ id: 42, patch: { collapsed: false } }, { id: 42, patch: { collapsed: true } }]);
+    assert.equal(state.existingGroups[0].collapsed, true);
+  });
+  const store = await import('../src/app/store.js');
+  for (const schemaVersion of [1, 2]) {
+    const raw = { schemaVersion, clickAction: 'syncRuleCollapse', rules: [rule({ collapsed: true })] };
+    const before = structuredClone(raw);
+    const result = await store.saveConfig(raw);
+    assert.equal(result.ok, true);
+    assert.equal(state.storedConfig.clickAction, 'syncCollapseInactive');
+    assert.equal('collapsed' in state.storedConfig.rules[0].tabGroup, false);
+    assert.deepEqual(raw, before);
+  }
+});
+
+test('显式重新分组仅清理受控组中不匹配任何规则的标签，普通同步不清理', async () => {
+  for (const action of ['sync', 'organizeByRules']) {
+    reset();
+    state.storedConfig = configWith([
+      rule(),
+      rule({ id: 'no-group', name: '不建组', patterns: ['https://disabled.example/*'], tabGroup: { enabled: false } }),
+      rule({ id: 'off', name: '停用规则', enabled: false }),
+      rule({ id: 'rare', name: '稀少', patterns: ['https://rare.example/*'], minTabs: 3 })
+    ]);
+    state.existingGroups = [
+      { id: 42, windowId: 1, title: '开发', color: 'green' },
+      { id: 43, windowId: 1, title: '手动' },
+      { id: 44, windowId: 1, title: '不建组' },
+      { id: 45, windowId: 1, title: '停用规则' },
+      { id: 46, windowId: 2, title: '开发', color: 'green' }
+    ];
+    state.tabsByWindow = { 1: [
+      { id: 1, windowId: 1, groupId: 42, url: 'https://unmatched.example/' },
+      { id: 2, windowId: 1, groupId: 43, url: 'https://unmatched.example/' },
+      { id: 3, windowId: 1, groupId: 44, url: 'https://unmatched.example/' },
+      { id: 4, windowId: 1, groupId: 45, url: 'https://unmatched.example/' },
+      { id: 5, windowId: 1, groupId: 42, url: 'https://disabled.example/' },
+      { id: 6, windowId: 1, groupId: 42, url: 'https://rare.example/' },
+      { id: 7, windowId: 1, groupId: 42, pinned: true, url: 'https://unmatched.example/' },
+      { id: 8, windowId: 1, groupId: 42, url: 'edge://settings/' }
+    ], 2: [{ id: 9, windowId: 2, groupId: 46, url: 'https://unmatched.example/' }] };
+    await withGroupPositionUpdates(async () => {
+      const result = await Background.handleToolbarClick({ windowId: 1 }, action);
+      assert.deepEqual(state.ungroupCalls, action === 'organizeByRules' ? [1, 9] : []);
+      assert.equal(result.ungrouped, action === 'organizeByRules' ? 2 : 0);
+      assert.deepEqual(state.groupCalls, []);
+    });
+  }
+});
+
+test('重新分组清理前重读标签状态，归属或 URL 已改变则不移出', async () => {
+  for (const change of ['group', 'url']) {
+    reset(); state.storedConfig = configWith([rule()]);
+    state.existingGroups = [{ id: 42, windowId: 1, title: '开发', color: 'green' }];
+    state.tabsByWindow = { 1: [{ id: 1, windowId: 1, groupId: 42, url: 'https://unmatched.example/' }] };
+    const get = browser.tabs.get;
+    browser.tabs.get = async id => ({ ...await get(id), ...(change === 'group' ? { groupId: 99 } : { url: 'http://localhost:3000/' }) });
+    try {
+      await Background.handleToolbarClick({ windowId: 1 }, 'organizeByRules');
+      assert.deepEqual(state.ungroupCalls, []);
+    } finally { browser.tabs.get = get; }
+  }
 });

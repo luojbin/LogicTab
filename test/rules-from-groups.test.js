@@ -17,12 +17,12 @@ test('未知原生颜色降级为灰色，同批正常群组仍生成合法规�
   }
 });
 
-test('窗口分组生成规则：保留名称颜色折叠，按标签顺序生成网站 origin 并去重',()=>{
+test('窗口分组生成规则：保留名称颜色，不复制折叠策略，按标签顺序生成网站 origin 并去重',()=>{
   const groups=[{...group(1,'开发'),collapsed:true},group(2,'工作')];
   const tabs=[tab(1,1,'http://localhost:3000/a',0),tab(2,1,'http://localhost:3000/b?q=secret',1),tab(3,1,'https://user:pass@dev.example/path#fragment',2),tab(4,2,'https://work.example/a',3)];
   const original=structuredClone({groups,tabs});
   const rules=rulesFromGroups([],groups,tabs,1,ids());
-  assert.deepEqual(rules[0],{id:'generated-1',name:'开发',enabled:true,color:'blue',tabGroup:{enabled:true,collapsed:true,strictMode:false,minTabs:1},note:'',patterns:['http://localhost:3000/*','https://dev.example/*']});
+  assert.deepEqual(rules[0],{id:'generated-1',name:'开发',enabled:true,color:'blue',tabGroup:{enabled:true,strictMode:false,minTabs:1},note:'',patterns:['http://localhost:3000/*','https://dev.example/*']});
   assert.deepEqual(rules[1].patterns,['https://work.example/*']);
   assert.deepEqual({groups,tabs},original);
 });

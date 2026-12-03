@@ -126,13 +126,13 @@ test('未知分组颜色被拒绝，预设颜色全部接受', () => {
   }
 });
 
-test('enabled / collapsed 必须是布尔值', () => {
+test('enabled / strictMode 必须是布尔值', () => {
   const config = validConfig();
   config.rules[0].enabled = 'yes';
-  config.rules[0].tabGroup.collapsed = 1;
+  config.rules[0].tabGroup.strictMode = 1;
   const result = validateConfig(config);
   assert.equal(result.ok, false);
-  assert.equal(result.errors.filter((error) => /enabled|collapsed/.test(error)).length, 2);
+  assert.equal(result.errors.filter((error) => /enabled|strictMode/.test(error)).length, 2);
 });
 
 test('colorOf：非法或缺失颜色回退到 grey', () => {
@@ -188,7 +188,7 @@ test('导出文本可被导入解析（round-trip）', () => {
     enabled: true,
     name: '代码',
     color: 'blue',
-    tabGroup: { enabled: true, collapsed: false, minTabs: 3, strictMode: false },
+    tabGroup: { enabled: true, minTabs: 3, strictMode: false },
     note: '攒够 3 个再归组',
     patterns: ['*://*.github.com/*', '*://gitlab.com/*']
   });
@@ -347,7 +347,7 @@ test('colorForIndex：按序号循环取色，9 个颜色一轮', () => {
 });
 
 test('clickAction：同步、重命名及动作菜单取值均可通过校验，未知值被拒绝', () => {
-  for (const action of ['sync', 'organizeByRules', 'syncRuleCollapse', 'syncCollapseInactive', 'syncCollapseAll', 'findDuplicateTabs', 'renameTab', 'actionMenu']) {
+  for (const action of ['sync', 'organizeByRules', 'syncCollapseInactive', 'syncCollapseAll', 'findDuplicateTabs', 'renameTab', 'actionMenu']) {
     const config = validConfig();
     config.clickAction = action;
     assert.equal(validateConfig(config).ok, true, `${action} 应被接受`);
@@ -366,6 +366,10 @@ test('clickAction：缺省或未知值回退到动作菜单，构建配置会补
   assert.equal(validateConfig(legacy).ok, true, '旧配置没有该字段也能读取');
 
   assert.equal(normalizeClickAction(undefined), 'actionMenu');
+  assert.equal(normalizeClickAction('sync'), 'actionMenu');
+  const oldSync = { ...validConfig(), clickAction: 'sync' };
+  assert.equal(validateConfig(oldSync).config.clickAction, 'actionMenu');
+  assert.equal(oldSync.clickAction, 'sync', '迁移不修改原始输入');
   assert.equal(normalizeClickAction('collapseEverything'), 'actionMenu');
   assert.equal(normalizeClickAction('syncCollapseAll'), 'syncCollapseAll');
 
@@ -416,7 +420,7 @@ test('groupsFirst：缺省开启，校验布尔值并保留配置往返', () => 
   assert.equal(parseConfigText(JSON.stringify(config)).config.groupsFirst, true);
   assert.equal(buildConfigFromRules( [], 'sync', 'auto', true).groupsFirst, true);
   assert.equal(buildConfigFromRules([], 'sync', 'auto', false).groupsFirst, false, '保留明确关闭的前置开关');
-  assert.equal(buildConfigFromRules([], 'sync').clickAction, 'sync', '保留明确选择的仅同步');
+  assert.equal(buildConfigFromRules([], 'sync').clickAction, 'actionMenu', '旧仅同步配置迁移为动作菜单');
 });
 
 test('全局提示开关：默认开启、兼容缺省、校验类型并保留导入导出', () => {
@@ -561,7 +565,7 @@ test('schema 1 → 2：群组旧字段迁移，三种读取路径一致，不修
   for (const result of [validateConfig(raw), parseConfigText(before), parseConfigText(before, { rulesOnly: true })]) {
     assert.equal(result.ok, true, result.errors?.join('\n'));
     assert.equal(result.config.schemaVersion, 2);
-    assert.deepEqual(result.config.rules[0].tabGroup, { enabled: true, minTabs: 4, collapsed: true, strictMode: true });
+    assert.deepEqual(result.config.rules[0].tabGroup, { enabled: true, minTabs: 4, strictMode: true });
     for (const field of ['minTabs', 'collapsed', 'strictMode']) assert.equal(field in result.config.rules[0], false);
   }
   assert.equal(JSON.stringify(raw), before);
@@ -573,12 +577,12 @@ test('schema 2：tabGroup 缺省合法，完整构建与禁用状态导入导出
   assert.deepEqual(parseConfigText(JSON.stringify(config)).config, config);
   const minimal = { schemaVersion: 2, rules: [{ id: 'a', name: 'A', patterns: ['https://a/*'] }] };
   assert.equal(validateConfig(minimal).ok, true);
-  for (const tabGroup of [null, [], false, { enabled: 'false' }, { minTabs: 0 }, { minTabs: 1.5 }, { minTabs: '2' }, { collapsed: 1 }, { strictMode: null }]) {
+  for (const tabGroup of [null, [], false, { enabled: 'false' }, { minTabs: 0 }, { minTabs: 1.5 }, { minTabs: '2' }, { strictMode: null }]) {
     const raw = structuredClone(minimal);
     raw.rules[0].tabGroup = tabGroup;
     assert.equal(validateConfig(raw).ok, false, JSON.stringify(tabGroup));
   }
-  for (const field of ['minTabs', 'collapsed', 'strictMode']) {
+  for (const field of ['minTabs', 'strictMode']) {
     const raw = structuredClone(minimal);
     raw.rules[0][field] = field === 'minTabs' ? 2 : true;
     assert.equal(validateConfig(raw).ok, false);
@@ -586,7 +590,7 @@ test('schema 2：tabGroup 缺省合法，完整构建与禁用状态导入导出
 });
 
 test('schema 1 迁移不会丢弃旧群组字段的非法值', () => {
-  for (const fields of [{ minTabs: null }, { collapsed: 'true' }, { strictMode: 'false' }]) {
+  for (const fields of [{ minTabs: null }, { strictMode: 'false' }]) {
     assert.equal(validateConfig({ schemaVersion: 1, rules: [{ id: 'a', name: 'A', patterns: ['https://a/*'], ...fields }] }).ok, false);
   }
 });
@@ -595,7 +599,7 @@ test('当前 schema 2 不执行中间格式迁移，开发期 schema 3 和平铺
   const { migrateConfig } = await import('../src/core/config-migration.js');
   const config = validConfig();
   assert.equal(config.schemaVersion, 2);
-  assert.equal(migrateConfig(config), config);
+  assert.deepEqual(migrateConfig(config), config);
   const old = { schemaVersion: 2, rules: [{ id: 'a', name: 'A', patterns: ['https://a/*'], minTabs: 3, collapsed: true }] };
   assert.equal(validateConfig(old).ok, false);
   const development = { ...config, schemaVersion: 3 };
@@ -664,4 +668,22 @@ test('schema 1 迁移：真正空条件和非空非法表达式或类型仍拒�
     assert.equal(result.ok, false, JSON.stringify(entry));
     assert.ok(result.errorDetails.every(error => error.ruleIndex === 0));
   }
+});
+
+test('已移除的折叠字段兼容读取但不生效，保存构建和旧动作均归一化', () => {
+  for (const schemaVersion of [1, 2]) {
+    const raw = { schemaVersion, clickAction: 'syncRuleCollapse', rules: [{ id: 'a', name: 'A', patterns: ['https://a/*'],
+      collapsed: true, tabGroup: { enabled: true, minTabs: 1, collapsed: 'obsolete', strictMode: false } }] };
+    const original = structuredClone(raw);
+    const parsed = parseConfigText(JSON.stringify(raw));
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.config.clickAction, 'syncCollapseInactive');
+    assert.equal('collapsed' in parsed.config.rules[0], false);
+    assert.equal('collapsed' in parsed.config.rules[0].tabGroup, false);
+    const built = buildConfigFromRules(raw.rules, raw.clickAction);
+    assert.equal(built.clickAction, 'syncCollapseInactive');
+    assert.equal('collapsed' in built.rules[0].tabGroup, false);
+    assert.deepEqual(raw, original);
+  }
+  assert.equal(normalizeClickAction('syncRuleCollapse'), 'syncCollapseInactive');
 });

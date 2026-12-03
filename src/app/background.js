@@ -1,8 +1,8 @@
 import { createGroupOrderGuard } from './group-order-guard.js';
+import { tabGroupEnabled } from '../core/tab-group.js';
 import { SYNC_ACTIONS } from '../core/toolbar-actions.js';
 import { registerQuickRename } from './quick-rename.js';
 import { effectiveTitleRule } from '../core/quick-rename.js';
-import { normalizeTabGroup, tabGroupEnabled } from '../core/tab-group.js';
 import browser from '../platform/browser.js';
 import { enforceStrictGroup } from './strict-mode.js';
 import { createManualGroupController } from './manual-group.js';
@@ -276,6 +276,20 @@ async function flush() {
   }
 }
 
+/** 显式重新分组时清理受控群组；重读归属和 URL，保护操作期间的手动调整。 */
+async function removeUnmatchedControlledTab(tab, config) {
+  if (tab.pinned || !Number.isInteger(tab.groupId) || tab.groupId < 0) return false;
+  const current = await browser.tabs.get(tab.id);
+  if (current.pinned || current.groupId !== tab.groupId || current.windowId !== tab.windowId ||
+      !/^https?:\/\//i.test(current.pendingUrl || current.url || '')) return false;
+  if (Rules.match(current, config.rules)) return false;
+  const group = await browser.tabGroups.get(current.groupId);
+  if (!group || group.windowId !== current.windowId || !config.rules.some(rule =>
+    rule.enabled !== false && tabGroupEnabled(rule) && rule.name.trim() === group.title)) return false;
+  await browser.tabs.ungroup(current.id);
+  return true;
+}
+
 /**
  * 全量同步：把当前已打开的标签页按规则过一遍。
  *
@@ -303,7 +317,7 @@ async function syncAll(options) {
     else byWindow.set(tab.windowId, [tab]);
   }
 
-  const stats = { checked: 0, grouped: 0, skipped: 0, failed: 0 };
+  const stats = { checked: 0, grouped: 0, ungrouped: 0, skipped: 0, failed: 0 };
 
   for (const [windowId, windowTabs] of byWindow) {
     for (const tab of windowTabs) {
@@ -321,6 +335,10 @@ async function syncAll(options) {
           windowId,
           includeGrouped
         });
+        if (!matched && includeGrouped && await removeUnmatchedControlledTab(tab, config)) {
+          stats.ungrouped += 1;
+          continue;
+        }
         if (!matched || !matched.groupEnabled) {
           stats.skipped += 1;
           continue;
@@ -352,7 +370,7 @@ async function syncAll(options) {
   }
 
   Logger.info(
-    `同步完成：检查 ${stats.checked} 个，归组 ${stats.grouped} 个，跳过 ${stats.skipped} 个，失败 ${stats.failed} 个`,
+    `同步完成：检查 ${stats.checked} 个，归组 ${stats.grouped} 个，移出 ${stats.ungrouped} 个，跳过 ${stats.skipped} 个，失败 ${stats.failed} 个`,
     stats
   );
   return stats;
@@ -362,22 +380,14 @@ async function syncAll(options) {
  * 折叠分组。只处理 windowId 指定的窗口（点击发生时所在的窗口）；
  * 没有窗口信息时退化为所有窗口。
  *
- * @param {'syncRuleCollapse'|'syncCollapseInactive'|'syncCollapseAll'} mode
- * @param {object} config 生效配置，`syncRuleCollapse` 需要里面的规则
+ * @param {'syncCollapseInactive'|'syncCollapseAll'} mode
+ * @param {object} config 生效配置
  * @param {number} [windowId]
  * @returns {Promise<number>} 实际折叠的分组数
  */
 async function collapseGroups(mode, config, windowId) {
+  if (!['syncCollapseInactive', 'syncCollapseAll'].includes(mode)) return 0;
   const scope = typeof windowId === 'number' ? { windowId } : {};
-  const rules = Array.isArray(config && config.rules) ? config.rules : [];
-
-  // 只有“按规则折叠”需要规则；规则里的 collapsed 就是基础配置的「自动折叠」
-  const ruleCollapsedNames = new Set(
-    rules
-      .filter((rule) => rule && rule.enabled !== false && tabGroupEnabled(rule) && normalizeTabGroup(rule).collapsed === true)
-      .map((rule) => rule.name)
-  );
-
   // “非活动分组”= 不含当前活动标签的分组
   const keepGroupIds = new Set();
   if (mode === 'syncCollapseInactive') {
@@ -406,7 +416,6 @@ async function collapseGroups(mode, config, windowId) {
   for (const group of groups) {
     if (!group || group.collapsed === true) continue;
     if (keepGroupIds.has(group.id)) continue;
-    if (mode === 'syncRuleCollapse' && !ruleCollapsedNames.has(group.title)) continue;
 
     try {
       await browser.tabGroups.update(group.id, { collapsed: true });
