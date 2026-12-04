@@ -166,7 +166,7 @@ for (const fromMenu of [false, true]) {
       return null;
     };
     await f.run({ clickAction: fromMenu ? 'actionMenu' : 'renameTab', showActionResult: false });
-    if (fromMenu) await f.elements.actionMenu.children.at(-1).handlers.click();
+    if (fromMenu) await f.elements.actionMenu.children.find(button => button.textContent === '标签页重命名').handlers.click();
     assert.equal(messages.at(-1).type, 'quick-rename-active');
     assert.equal(messages.at(-1).windowId, 7);
     assert.equal(messages.some(message => message.type === 'toolbar-execute'), false);
