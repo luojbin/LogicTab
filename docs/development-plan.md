@@ -1,6 +1,6 @@
-# TabPilot 1.3.0 开发与验收计划
+# TabPilot 2.0.0 开发与验收计划
 
-更新日期：2026-11-21。当前源码版本为 `1.3.0`，功能已实现，正在补充验收；尚未记录该版本的商店发布结果。v1.2.0 已发布上线，相关功能已完成 Firefox / Chrome / Edge 实测。
+更新日期：2026-12-04。当前源码版本为 `2.0.0`，功能已实现，正在补充验收；尚未记录该版本的商店发布结果。v1.2.0 已发布上线，相关功能已完成 Firefox / Chrome / Edge 实测。
 
 本文件维护当前范围、验证证据与下一步。需求边界见 [PRD](PRD.md)，使用说明见 [README](../README.md)，测试和发布流程见 [开发指南](../CONTRIBUTING.md)。
 
@@ -13,7 +13,9 @@
 | Firefox AMO | [TabPilot](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/) | 已确认 1.2.0 上架 |
 | Microsoft Edge Add-ons | [TabPilot](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn) | 已确认 1.2.0 上架 |
 
-1.3.0 尚未登记商店发布结果，不将源码版本或本地构建等同于商店在售版本。
+2.0.0 尚未登记商店发布结果，不将源码版本或本地构建等同于商店在售版本。
+
+版本定位：本轮改动原计划为 1.3.0，未对外发布。自 1.2.0 发布以来，本次版本积累了较多新功能与行为调整，配置 schema 结构也发生变化，升级为 schemaVersion 2；新版导出的配置不兼容 1.x 插件，因此统一以 2.0.0 交付。正式 schema 1 配置继续支持升级迁移，schemaVersion 保持 2。
 
 ## 本版交付内容
 

@@ -268,13 +268,13 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
 
 ## 发布与 Mozilla 源码审核
 
-现有商店条目：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/)、[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn)。已确认 Firefox 和 Edge 均已上架 1.2.0；各渠道版本和 1.3.0 提交状态分别记录在 [开发计划](docs/development-plan.md#已登记发布渠道)。
+现有商店条目：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/)、[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn)。已确认 Firefox 和 Edge 均已上架 1.2.0；各渠道版本和 2.0.0 提交状态分别记录在 [开发计划](docs/development-plan.md#已登记发布渠道)。
 
 版本号只在 `package.json` 中维护，由构建脚本注入 manifest。manifest、配置页与 ZIP 文件名均使用 package.json 中的同一个数字版本，不添加预发布后缀或 version_name。配置格式版本 `schemaVersion` 独立维护，不能随插件版本机械递增。
 
-本项目以用户可见功能和配置兼容性作为版本判断依据：兼容的维护修复和不改变行为的内部重构使用补丁版本，新增兼容功能使用次版本，不兼容变更使用主版本。当前开发版本从已发布的 `1.2.0` 推进到 `1.3.0`，包含新增功能和全局启停移除；schemaVersion 升级为 2，旧配置读取兼容与回退限制见上文。当前源码通过检查不代表已提交商店。修改版本号时同步更新 `package-lock.json` 的根版本及根包版本。
+本项目以用户可见功能和配置兼容性作为版本判断依据：兼容的维护修复和不改变行为的内部重构使用补丁版本，新增兼容功能使用次版本，不兼容变更使用主版本。当前开发版本从已发布的 `1.2.0` 推进到 `2.0.0`，包含新增功能和全局启停移除。schemaVersion 升级为 2，新版导出的配置无法由 1.x 插件读取，因此按不兼容配置格式变更提升主版本；正式 schema 1 配置仍可读取和迁移，回退前须保留旧版备份。原计划的 1.3.0 未对外发布，本轮改动统一纳入 2.0.0。当前源码通过检查不代表已提交商店。修改版本号时同步更新 `package-lock.json` 的根版本及根包版本。
 
-1. 更新版本号和发布说明，运行测试、三目标构建、Firefox lint，并完成本次改动相关的浏览器验证。提交全部发布代码，创建并推送版本 tag（如 `v1.3.0`）；同一已上传的 Mozilla 版本号不能重复使用。
+1. 更新版本号和发布说明，运行测试、三目标构建、Firefox lint，并完成本次改动相关的浏览器验证。提交全部发布代码，创建并推送版本 tag（如 `v2.0.0`）；同一已上传的 Mozilla 版本号不能重复使用。
 2. 从该 tag 的干净源码执行 `npm ci`、`npm run build`，将 Firefox、Chrome、Edge ZIP 上传到对应 GitHub Release。普通 Release 在等待 Firefox 签名时不设为 Latest，可选择 `None` 并注明「Firefox 签名处理中」。测试版本使用 Pre-release。
 3. 下载该 Release 自动提供的 **Source code (zip)**。向 Mozilla 提交 Firefox 构建 ZIP，并将该源码 ZIP 上传到源码附件字段；不能只提交源码 ZIP 代替可安装扩展。根据分发需求选择 AMO 上架（listed）或自行分发（unlisted）。
 4. 获取 Mozilla 签名后的 `.xpi`，补传到同一 Release；确认安装可用后标记为 Latest。如果启用了不可变 Release，先创建 tag 并下载该 tag 的源码归档，Release 保持草稿，补齐附件后再正式发布。
