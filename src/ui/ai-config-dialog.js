@@ -1,14 +1,14 @@
 import browser from '../platform/browser.js';
-import { buildWorkspacePrompt, updatePromptPreference } from '../core/edge-workspace-export.js';
+import { buildConfigPrompt, updatePromptPreference } from '../core/ai-config-prompt.js';
 import { applyI18n, getLanguage, t } from './i18n.js';
 
-export async function openEdgeWorkspaceDialog() {
+export async function openAiConfigDialog() {
   const dialog = document.createElement('dialog');
   dialog.className = 'ai-title-dialog';
-  dialog.setAttribute('aria-labelledby', 'edge-workspaces-heading');
+  dialog.setAttribute('aria-labelledby', 'ai-config-heading');
   dialog.innerHTML = `
     <div class="ai-title-header">
-      <h2 id="edge-workspaces-heading">从已打开的标签页生成配置</h2>
+      <h2 id="ai-config-heading">从已打开的标签页生成配置</h2>
       <form method="dialog"><button type="submit">关闭</button></form>
     </div>
     <p class="hint small">包含所有已打开的普通窗口及其原生标签组。</p>
@@ -71,7 +71,7 @@ export async function openEdgeWorkspaceDialog() {
       status.textContent = t('没有可读取的标签页。');
       return;
     }
-    prompt.value = buildWorkspacePrompt(snapshot, getLanguage());
+    prompt.value = buildConfigPrompt(snapshot, getLanguage());
     prompt.disabled = false;
     for (const option of preferences) option.disabled = false;
     copy.disabled = false;

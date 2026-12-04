@@ -2,7 +2,7 @@ import { COLOR_LABEL_SETS, customTheme } from '../core/color-themes.js';
 import { applyTitleRuleFragment } from '../core/ai-title-rules.js';
 import { openTitleRuleDialog } from './ai-title-dialog.js';
 import { openConfigImportDialog } from './config-import-dialog.js';
-import { openEdgeWorkspaceDialog } from './edge-workspace-dialog.js';
+import { openAiConfigDialog } from './ai-config-dialog.js';
 import { BUILD_COLOR_LABEL_SET } from '../platform/build-target.js';
 import { TOOLBAR_ACTIONS } from '../core/toolbar-actions.js';
 import { invalidRuleIndexes } from '../core/validation-errors.js';
@@ -2061,7 +2061,7 @@ function renderGlobalDetail() {
   const workspaceButton = document.createElement('button');
   workspaceButton.type = 'button';
   workspaceButton.textContent = '生成配置…';
-  workspaceButton.addEventListener('click', openEdgeWorkspaceDialog);
+  workspaceButton.addEventListener('click', openAiConfigDialog);
 
 
   // 有未保存的修改时导出不可用，提示先保存或放弃

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWorkspacePrompt, updatePromptPreference } from '../src/core/edge-workspace-export.js';
+import { buildConfigPrompt, updatePromptPreference } from '../src/core/ai-config-prompt.js';
 import { GROUP_COLORS } from '../src/core/group-colors.js';
 import { titleRuleSyntax } from '../src/core/ai-title-rules.js';
 import { validateConfig } from '../src/app/store.js';
@@ -15,7 +15,7 @@ const windows = [
 
 for (const language of ['zh', 'en']) {
   test(`配置提示词保留窗口、群组归属、重复页和完整网址（${language}）`, () => {
-    const prompt = buildWorkspacePrompt(windows, language);
+    const prompt = buildConfigPrompt(windows, language);
     const blocks = [...prompt.matchAll(/```json\n([\s\S]*?)\n```/g)];
     assert.deepEqual(JSON.parse(blocks[1][1]), { windows });
     const instructions = prompt.slice(0, prompt.indexOf('```json'));
@@ -28,7 +28,7 @@ for (const language of ['zh', 'en']) {
   });
 
   test(`基础示例能通过真实配置校验并匹配路径，需求在最后（${language}）`, () => {
-    const prompt = buildWorkspacePrompt(windows, language);
+    const prompt = buildConfigPrompt(windows, language);
     const blocks = [...prompt.matchAll(/```json\n([\s\S]*?)\n```/g)];
     assert.equal(blocks.length, 2);
     const example = JSON.parse(blocks[0][1]);
@@ -46,7 +46,7 @@ for (const language of ['zh', 'en']) {
   });
 
   test(`配色和高亮可独立切换，保留手动脱敏后的内容（${language}）`, () => {
-    const base = buildWorkspacePrompt(windows, language).replaceAll('?account=secret', '') + '\n\nMy notes';
+    const base = buildConfigPrompt(windows, language).replaceAll('?account=secret', '') + '\n\nMy notes';
     const toggle = (text, preference, checked) => updatePromptPreference(text, preference, checked, language);
     const color = toggle(base, 'contrast', true);
     const both = toggle(color, 'highlight', true);

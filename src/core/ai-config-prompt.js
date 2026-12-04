@@ -22,7 +22,7 @@ export function updatePromptPreference(text, preference, checked, language = 'zh
   return text ? instruction + '\n\n' + text : instruction;
 }
 
-export function buildWorkspacePrompt(windows, language = 'zh') {
+export function buildConfigPrompt(windows, language = 'zh') {
   const en = language === 'en';
   const colors = GROUP_COLORS.join(', ');
   const positions = BANNER_POSITIONS.join(', ');
