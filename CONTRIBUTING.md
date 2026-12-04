@@ -69,7 +69,7 @@ output/                扩展 ZIP 等本地产物（不提交 Git）
 
 规则引擎只接收 tab、规则和上下文，不直接调用浏览器 API。后台将匹配结果交给动作层执行；存储层负责配置读写与校验。配置格式的公开约定见 [PRD 数据模型](docs/PRD.md#5-数据模型)，当前为 `schemaVersion: 2`。
 
-四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute` 和 `manual-group-*` 消息，配置变化后向页面发送 `tabpilot:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
+四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `tabpilot:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
 
 ## ES Module 与构建
 
@@ -131,18 +131,18 @@ npm run build:edge     # 仅 Edge
 ```json
 {
   "schemaVersion": 2,
-  "clickAction": "sync",
+  "clickAction": "actionMenu",
   "language": "auto",
   "autoUpdateGroupRules": true,
   "showActionResult": true,
-  "groupsFirst": false,
+  "groupsFirst": true,
   "rules": [
     {
       "id": "code-github",
       "enabled": true,
       "name": "代码",
       "color": "blue",
-      "tabGroup": { "enabled": true, "minTabs": 3, "collapsed": false, "strictMode": false },
+      "tabGroup": { "enabled": true, "minTabs": 3, "strictMode": false },
       "note": "代码托管：攒够 3 个再归组",
       "patterns": ["*://*.github.com/*", "*://gitlab.com/*"],
       "highlight": {
@@ -162,9 +162,9 @@ npm run build:edge     # 仅 Edge
 }
 ```
 
-当前规则将浏览器群组设置收拢至 `tabGroup: { enabled, minTabs, collapsed, strictMode }`，默认开启群组、阈值 1、自动折叠和严格模式关闭。规则总开关控制整条规则；tabGroup.enabled 只控制原生群组操作。首条 URL 命中即确定归属，阈值不足不再落入后续规则。计数和批量候选仅包含同窗口首条归属本规则的标签，页面标识和重命名不受群组开关或阈值限制。
+当前规则将浏览器群组设置收拢至 `tabGroup: { enabled, minTabs, strictMode }`，默认开启群组、阈值 1、严格模式关闭；插件实际移入标签时展开目标折叠组，不区分活动状态。规则总开关控制整条规则；tabGroup.enabled 只控制原生群组操作。首条 URL 命中即确定归属，阈值不足不再落入后续规则。自动建组阈值只统计同窗口未固定、未归组且首条归属本规则的标签；已有同名群组直接加入。显式重新分组允许跨组移动，创建阈值统计全部可归组的命中标签，页面标识和重命名不受群组开关或阈值限制。
 
-正式 schema 1 在读取及两种导入时直接迁移至 2；旧规则的 minTabs / collapsed / strictMode 移入 tabGroup，默认 enabled 为 true。schema 1 还会先迁移旧标题字段至双来源结构。旧 globalEnabled 忽略并移除，过渡全局严格模式补齐缺省的规则值。追加导入忽略全局设置；新导出使用 schema 2，不保证能导入旧插件。schema 2 以本节和当前源码为准。
+正式 schema 1 在读取及两种导入时直接迁移至 2；旧规则的 minTabs / strictMode 移入 tabGroup，collapsed 忽略并清理，默认 enabled 为 true。schema 1 还会先迁移旧标题字段至双来源结构。旧 globalEnabled 忽略并移除，过渡全局严格模式补齐缺省的规则值。追加导入忽略全局设置；新导出使用 schema 2，不保证能导入旧插件。schema 2 以本节和当前源码为准。
 
 字段含义、取值范围和校验规则见 [PRD 数据模型](docs/PRD.md#5-数据模型)；校验入口是 `src/app/store.js` 的 `validateConfig`。`schemaVersion` 只在配置结构不兼容变更时递增，与插件版本号解耦；`highlight` / `titleRule` 缺省时由配置页按默认值补齐。
 
@@ -215,12 +215,13 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
 3. 从当前窗口生成：排除其他窗口、同名规则跳过、原生同名组合并、网站模式和端口、过滤受限页、重复生成。
 4. 全局卡片：五张全局卡片两列排列，中英文及暗色模式；旧全局开关移除，三个全局功能开关及组内严格模式保存和导入导出行为正确。
 5. 分组前置：自动新建/归组、阈值批量、手动归属变化和严格模式移出后及时前置；整组移动不改成员、相对顺序、折叠组、重复执行、多窗口及错误隔离。
-6. 自动折叠：新建组/外部入组后折叠，组内前后台导航保持状态，阈值批处理只折叠一次，关闭选项不展开，失败不折叠；显式折叠照常执行。
-7. 图标 popup：四种快捷动作、结果开关、3 秒停留与淡出、设置入口取消计时、受限页使用；Firefox 图标右键选项。
+6. 入组展开：插件将活动或后台标签移入折叠组后展开；浏览器已展开时不重复更新，组内刷新和手动拖入不触发插件展开，入组失败或标签已移出时不展开；显式折叠仍按所选动作执行。
+7. 图标 popup：默认动作菜单、重新分组、两种折叠动作、查找重复标签和快捷重命名、结果开关、3 秒停留与淡出、设置入口取消计时、受限页使用；Firefox 图标右键选项。
 8. 拖入补规则：对应/无对应规则组、自动归组不询问、地址编辑扩写、重复项、取消、失效与保存失败、关闭开关清除角标；低版本 popup 打开失败后的角标入口。
 9. 组内严格模式：独立启停、旧全局值迁移与显式组内值优先；协议/端口/路径/重定向/SPA 导航、已停用规则和纯手动组、固定标签、过期导航事件，以及与拖入询问组合使用。
-10. JSON：替换导入、追加导入忽略文件全局设置、名称/id 连续冲突、空文件、非法数据、取消、当前未保存修改处理。
-11. Firefox / Chrome / Edge 分别记录浏览器版本和结果，重启后验证配置及后台唤醒。已确认的阶段性结果和最终集成待办见 [开发计划](docs/development-plan.md#验证状态)。
+10. JSON：替换/追加双按钮、高亮追加、替换确认提醒旧配置丢失、导入成功后的重新分组指引；追加导入忽略文件全局设置、名称/id 连续冲突、空文件、非法数据、取消、当前未保存修改处理。
+11. 显式重新分组：跨组应用规则、清理规则指定群组中不匹配任何规则的网页；保留其他手动群组、固定标签及内部页，执行前重读归属与 URL。
+12. Firefox / Chrome / Edge 分别记录浏览器版本和结果，重启后验证配置及后台唤醒。已确认的阶段性结果和最终集成待办见 [开发计划](docs/development-plan.md#验证状态)。
 
 ## 后台控制台调试
 
