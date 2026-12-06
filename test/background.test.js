@@ -642,7 +642,7 @@ test('配置变化会通知所有页面刷新标识', async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   assert.equal(state.pageMessages.length, 2);
-  assert.deepEqual(state.pageMessages[0], { tabId: 7, message: { type: 'tabpilot:refresh' } });
+  assert.deepEqual(state.pageMessages[0], { tabId: 7, message: { type: 'logictab:refresh' } });
 });
 
 test('内部同步不折叠任何分组', async () => {
@@ -1118,7 +1118,7 @@ test('SPA URL 更新定向刷新内容脚本，不依赖群组开启或阈值达
     const tab = localhostTab(1, 1);
     state.tabsByWindow = { 1: [tab] };
     listeners.updated[0](tab.id, { url: tab.url }, tab);
-    assert.deepEqual(state.pageMessages, [{ tabId: tab.id, message: { type: 'tabpilot:refresh', reason: 'navigation' } }]);
+    assert.deepEqual(state.pageMessages, [{ tabId: tab.id, message: { type: 'logictab:refresh', reason: 'navigation' } }]);
     await Background.flush();
     assert.equal(state.groupCalls.length, 0);
   }
@@ -1234,7 +1234,7 @@ test('手动新建群组：命名过程中不前置，点击页面后整理，�
     group.title = '工作'; await listeners.groupUpdated[0](group);
     await Background.flushWindowOrder();
     assert.equal(state.moveCalls.length, 0, '完成文字输入仍等待明确页面交互');
-    await sendMessage({ type: 'tabpilot:page-interaction' }, { tab: target });
+    await sendMessage({ type: 'logictab:page-interaction' }, { tab: target });
     await Background.flushWindowOrder();
     assert.deepEqual(state.moveCalls, [{ groupId: 8001, windowId: 1, index: 0 }]);
     assert.equal(state.groupCalls.length, 0);

@@ -51,13 +51,13 @@ for (const [name, config] of Object.entries(TARGETS)) {
     };
     const background = vm.createContext({ [namespace]: api, console, setTimeout, clearTimeout });
     scripts.get('background.js').runInContext(background);
-    assert.equal((await background.TabPilotDebug.getConfig()).config.colorTheme, config.theme);
+    assert.equal((await background.LogicTabDebug.getConfig()).config.colorTheme, config.theme);
     storedConfig = { schemaVersion: 2, colorTheme: 'classic', rules: [] };
-    assert.equal((await background.TabPilotDebug.getConfig()).config.colorTheme, 'classic', '显式主题不被构建默认覆盖');
+    assert.equal((await background.LogicTabDebug.getConfig()).config.colorTheme, 'classic', '显式主题不被构建默认覆盖');
     storedConfig = { schemaVersion: 2, rules: [] };
-    assert.equal((await background.TabPilotDebug.getConfig()).config.colorTheme, config.theme, '旧配置缺省采用构建默认');
+    assert.equal((await background.LogicTabDebug.getConfig()).config.colorTheme, config.theme, '旧配置缺省采用构建默认');
     storedConfig = null;
-    const stats = await background.TabPilotDebug.syncAll();
+    const stats = await background.LogicTabDebug.syncAll();
     assert.equal(stats.grouped, 1);
     assert.deepEqual(Array.from(groupCalls[0].tabIds), [tab.id]);
 
@@ -86,8 +86,8 @@ for (const [name, config] of Object.entries(TARGETS)) {
     assert.equal(queries[0].type, 'page-style');
     assert.deepEqual(marks, ['loaded', 'off']);
     assert.equal(typeof listeners.contentMessage, 'function');
-    assert.equal(background.TabPilotRules, undefined);
-    assert.equal(content.TabPilotHighlight, undefined);
+    assert.equal(background.LogicTabRules, undefined);
+    assert.equal(content.LogicTabHighlight, undefined);
   });
 }
 
@@ -150,9 +150,9 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     assert.equal(document.title, 'App #44');
     let resolveOld;
     responder = () => new Promise(resolve => { resolveOld = resolve; });
-    messageListener({ type: 'tabpilot:refresh' });
+    messageListener({ type: 'logictab:refresh' });
     responder = async () => null;
-    messageListener({ type: 'tabpilot:refresh' });
+    messageListener({ type: 'logictab:refresh' });
     await tick();
     assert.equal(document.title, 'App');
     resolveOld(style);
@@ -205,7 +205,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
       setInterval(fn) { intervals.push(fn); return intervals.length; }, clearInterval() {}
     });
     const tick = () => new Promise(resolve => setImmediate(resolve));
-    const notify = () => message({ type: 'tabpilot:refresh', reason: 'navigation' });
+    const notify = () => message({ type: 'logictab:refresh', reason: 'navigation' });
     const color = () => document.body.children[0]?.children[0]?.style.background;
     script.runInContext(context);
     await tick();
@@ -225,18 +225,18 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     const initialQueries = queries.length;
     events.pointerdown({ isTrusted: true });
     assert.equal(queries.length, initialQueries, '普通点击不产生消息');
-    message({ type: 'tabpilot:group-order-watch', enabled: true });
+    message({ type: 'logictab:group-order-watch', enabled: true });
     events.pointerdown({ isTrusted: false });
     assert.equal(queries.length, initialQueries, '脚本触发的点击不解除命名保护');
     events.pointerdown({ isTrusted: true });
     events.pointerdown({ isTrusted: true });
     assert.equal(queries.length, initialQueries + 1, '等待命名时仅通知一次真实交互');
-    assert.equal(queries.at(-1).type, 'tabpilot:page-interaction');
-    message({ type: 'tabpilot:group-order-watch', enabled: true });
+    assert.equal(queries.at(-1).type, 'logictab:page-interaction');
+    message({ type: 'logictab:group-order-watch', enabled: true });
     events.click({ isTrusted: true });
     events.pointerdown({ isTrusted: true });
     assert.equal(queries.length, initialQueries + 2, '原生编辑框消耗按下事件后，点击也可解除保护且不重复通知');
-    message({ type: 'tabpilot:group-order-watch', enabled: true });
+    message({ type: 'logictab:group-order-watch', enabled: true });
     events.focus({ isTrusted: true, target: document.body });
     assert.equal(queries.length, initialQueries + 2, '页内输入框焦点不解除保护');
     events.focus({ isTrusted: true, target: context.window });
@@ -247,7 +247,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     await tick();
     assert.equal(color(), 'red', '从未命中进入只开高亮的规则');
     const originalRoot = document.body.children[0];
-    message({ type: 'tabpilot:refresh' }); await tick();
+    message({ type: 'logictab:refresh' }); await tick();
     assert.equal(document.body.children[0], originalRoot, '相同样式强制刷新不重建标识');
     const beforeRemoval = queries.length;
     document.body.removeChild(originalRoot);
@@ -279,7 +279,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     await tick();
     assert.equal(document.title, 'b');
     let titleContext;
-    message({ type: 'tabpilot:title-context' }, {}, value => { titleContext = value; });
+    message({ type: 'logictab:title-context' }, {}, value => { titleContext = value; });
     assert.equal(titleContext.title, 'App', '快捷入口可读取改写前的原标题');
     assert.equal(titleContext.url, location.href);
     assert.equal(document.title, 'b', '读取原标题不会改变页面标题');
@@ -317,14 +317,14 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     assert.equal(document.title, 'App');
     location.href = 'https://host/b'; notify(); await tick();
     responder = () => { throw new Error('temporary message failure'); };
-    message({ type: 'tabpilot:refresh' }); await tick();
+    message({ type: 'logictab:refresh' }); await tick();
     assert.equal(document.title, 'App');
     responder = lookup;
     intervals[0](); await tick();
     assert.equal(document.title, 'b', '同 URL 强制刷新失败后也能由兜底恢复');
     assert.equal(intervals.length, 1, '多次路由和功能切换不会重复启动定时器');
     responder = () => { throw new Error('Extension context invalidated.'); };
-    message({ type: 'tabpilot:refresh' }); await tick();
+    message({ type: 'logictab:refresh' }); await tick();
     assert.equal(document.title, 'App', '扩展上下文失效后恢复原标题');
     assert.equal(document.body.children.length, 0, '扩展上下文失效后移除旧标识');
     const stoppedQueries = queries.length;

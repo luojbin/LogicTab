@@ -69,11 +69,11 @@ output/                扩展 ZIP 等本地产物（不提交 Git）
 
 规则引擎只接收 tab、规则和上下文，不直接调用浏览器 API。后台将匹配结果交给动作层执行；存储层负责配置读写与校验。配置格式的公开约定见 [PRD 数据模型](docs/PRD.md#5-数据模型)，当前为 `schemaVersion: 2`。
 
-四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `tabpilot:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
+四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `logictab:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
 
 ## 名称与兼容标识
 
-自 2.0.0 起，产品名称为 LogicTab，中文名为“罗集”，原名 TabPilot。文档使用新品牌名，历史商店条目和发布记录保留旧名。当前仓库地址、商店 URL、存储键和消息前缀 `tabpilot:`、页面调试标记 `data-tabpilot` 及 `TabPilotDebug` 等技术标识仍按源码保留；不可仅因品牌更名替换这些标识，以免丢失已有配置或破坏调试命令。界面、AI 提示词及日志使用 LogicTab，2.0.0 的 ZIP 和导出 JSON 文件名前缀使用 `logictab-`。
+自 2.0.0 起，产品名称为 LogicTab，中文名为“罗集”，原名 TabPilot。文档使用新品牌名，历史商店条目和发布记录保留旧名。仓库地址、商店 URL、Firefox 扩展 ID `tabpilot@local` 和存储键前缀 `tabpilot:` 保留，以兼容已有扩展身份和本地数据。构建常量使用 `__LOGICTAB_*`，内部消息前缀为 `logictab:`，页面调试标记为 `data-logictab`，控制台调试入口为 `LogicTabDebug`。界面、AI 提示词及日志使用 LogicTab，2.0.0 的 ZIP 和导出 JSON 文件名前缀使用 `logictab-`。
 
 ## ES Module 与构建
 
@@ -88,7 +88,7 @@ esbuild 将以下四个入口及其依赖分别打包为普通 IIFE 脚本：
 - `src/ui/options.js`
 - `src/ui/popup.js`
 
-产物保留相同相对路径，不含运行时模块导入；manifest 的后台、内容脚本、配置页及 popup 各加载自己的单一入口。仅后台的 `globalThis.TabPilotDebug` 作为控制台调试接口保留，内部模块不挂到全局。
+产物保留相同相对路径，不含运行时模块导入；manifest 的后台、内容脚本、配置页及 popup 各加载自己的单一入口。仅后台的 `globalThis.LogicTabDebug` 作为控制台调试接口保留，内部模块不挂到全局。
 
 ```bash
 npm run build          # 同时构建三个目标
@@ -233,13 +233,13 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
 
 | 命令 | 行为 |
 |---|---|
-| `await TabPilotDebug.getConfig()` | 返回 `{ config, source, errors? }` |
-| `await TabPilotDebug.addRule(rule)` | 按 ID 替换或追加规则，并保存同步；替换的规则移到末尾 |
-| `await TabPilotDebug.removeRule(id)` | 删除规则，并保存同步 |
-| `await TabPilotDebug.setConfig(config)` | 校验后整份替换配置，并同步 |
-| `await TabPilotDebug.resetConfig()` | 清除存储配置、恢复默认并同步 |
-| `await TabPilotDebug.syncAll()` | 同步已打开标签，返回统计；会执行分组动作 |
-| `await TabPilotDebug.openOptions()` | 打开配置页 |
+| `await LogicTabDebug.getConfig()` | 返回 `{ config, source, errors? }` |
+| `await LogicTabDebug.addRule(rule)` | 按 ID 替换或追加规则，并保存同步；替换的规则移到末尾 |
+| `await LogicTabDebug.removeRule(id)` | 删除规则，并保存同步 |
+| `await LogicTabDebug.setConfig(config)` | 校验后整份替换配置，并同步 |
+| `await LogicTabDebug.resetConfig()` | 清除存储配置、恢复默认并同步 |
+| `await LogicTabDebug.syncAll()` | 同步已打开标签，返回统计；会执行分组动作 |
+| `await LogicTabDebug.openOptions()` | 打开配置页 |
 
 存储没有配置或配置校验失败时使用默认规则。有效的自定义配置不会自动合并默认规则；整份替换时要自行保留需要的规则。
 
@@ -250,7 +250,7 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
 ```js
 (async () => {
   const api = globalThis.browser ?? globalThis.chrome;
-  const { config, source, errors } = await TabPilotDebug.getConfig();
+  const { config, source, errors } = await LogicTabDebug.getConfig();
   console.log('配置来源:', source, '校验错误:', errors ?? '无');
   console.table(config.rules.map(r => ({
     id: r.id, enabled: r.enabled, name: r.name,
@@ -265,11 +265,11 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
 })();
 ```
 
-如果要补同步，可执行 `await TabPilotDebug.syncAll()`，它默认跳过已分组标签并打印汇总统计。需要查看逐标签判定时，刷新未分组的目标标签并观察后台事件日志：`steps` 说明 URL 归属和群组阈值判断，命中后的 `results` 说明分组动作是否成功。计数按同一窗口、同一规则统计。
+如果要补同步，可执行 `await LogicTabDebug.syncAll()`，它默认跳过已分组标签并打印汇总统计。需要查看逐标签判定时，刷新未分组的目标标签并观察后台事件日志：`steps` 说明 URL 归属和群组阈值判断，命中后的 `results` 说明分组动作是否成功。计数按同一窗口、同一规则统计。
 
-`TabPilotStore`、`TabPilotRules` 等内部对象已不再暴露到全局，不能在控制台直接调用。需要单步检查纯规则引擎时，在源码和测试中使用模块导入。
+`LogicTabStore`、`LogicTabRules` 等内部对象已不再暴露到全局，不能在控制台直接调用。需要单步检查纯规则引擎时，在源码和测试中使用模块导入。
 
-页面没有边框或标题变化时，先检查扩展错误列表。`Invalid or unexpected token` 表示脚本在解析阶段失败，应从源码重新构建，重载扩展并刷新网页。不要直接修补 bundle。内容脚本正常执行后，可检查网页根元素的 `data-tabpilot`：`loaded`、`on`、`title`、`off` 分别表示已加载待查询、标识开启、仅标题规则、未启用效果。
+页面没有边框或标题变化时，先检查扩展错误列表。`Invalid or unexpected token` 表示脚本在解析阶段失败，应从源码重新构建，重载扩展并刷新网页。不要直接修补 bundle。内容脚本正常执行后，可检查网页根元素的 `data-logictab`：`loaded`、`on`、`title`、`off` 分别表示已加载待查询、标识开启、仅标题规则、未启用效果。
 
 ## 发布与 Mozilla 源码审核
 

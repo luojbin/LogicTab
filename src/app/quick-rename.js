@@ -1,6 +1,6 @@
 import { addQuickRename, quickRenamePattern, quickRenameContext, hasQuickRenameEntry, removeQuickRename } from '../core/quick-rename.js';
 
-const MENU_ID = 'tabpilot-quick-rename';
+const MENU_ID = 'logictab-quick-rename';
 const PAGE = 'src/ui/popup.html';
 const REQUESTS_KEY = 'tabpilot:quick-rename-requests';
 
@@ -11,7 +11,7 @@ export function registerQuickRename(api, store, onError = () => {}) {
   const readRequests = async () => (await api.storage.local.get(REQUESTS_KEY))[REQUESTS_KEY] || {};
   const originalTitle = async tab => {
     try {
-      const context = await api.tabs.sendMessage(tab.id, { type: 'tabpilot:title-context' });
+      const context = await api.tabs.sendMessage(tab.id, { type: 'logictab:title-context' });
       if (context?.url === tab.url && typeof context.title === 'string') return context.title;
     } catch { /* 重载或未注入的页面只能使用浏览器提供的当前标题。 */ }
     return tab.title || '';
@@ -20,6 +20,8 @@ export function registerQuickRename(api, store, onError = () => {}) {
   if (menus) {
     api.runtime.onInstalled.addListener(async () => {
       try {
+        // 清理更名前的持久化菜单项。
+        await menus.remove('tabpilot-quick-rename').catch(() => {});
         await menus.remove(MENU_ID).catch(() => {});
         menus.create({ id: MENU_ID, title: api.i18n.getMessage('quickRenameMenu'),
           contexts: ['tab'], documentUrlPatterns: ['http://*/*', 'https://*/*'] }, () => {
@@ -76,7 +78,7 @@ export function registerQuickRename(api, store, onError = () => {}) {
     const result = await store.saveConfig(next);
     if (!result.ok) return { ok: false, reason: 'save-failed' };
     let refreshFailed = false;
-    try { await api.tabs.sendMessage(tab.id, { type: 'tabpilot:refresh' }); }
+    try { await api.tabs.sendMessage(tab.id, { type: 'logictab:refresh' }); }
     catch { refreshFailed = true; }
     return { ok: true, refreshFailed,
       ...(resetting ? { managedSource: quickRenameContext(next, tab, title).managedSource } : {}) };

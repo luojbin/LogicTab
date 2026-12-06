@@ -330,7 +330,7 @@ Firefox 可右键图标 →「选项」打开设置页；Chrome / Edge 使用浏
 2. 确认该分组「页面内突出显示」的开关是开的
 3. 确认当前页面命中的就是这个分组
 4. 刷新页面
-5. 在页面控制台执行 `document.documentElement.dataset.tabpilot`：
+5. 在页面控制台执行 `document.documentElement.dataset.logictab`：
    - `on`：标识已注入
    - `title`：该分组只开了标题规则，没有页面内标识
    - `off` / `undefined`：没命中分组，或标识没开启（也可能是没有 host 权限）

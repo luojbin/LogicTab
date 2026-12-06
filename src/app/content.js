@@ -10,8 +10,8 @@ import * as TitleRule from '../core/title-rule.js';
  *
  * 所有元素都是 pointer-events: none，不影响页面交互。
  */
-const ROOT_ID = 'tabpilot-highlight-root';
-const MESSAGE_REFRESH = 'tabpilot:refresh';
+const ROOT_ID = 'logictab-highlight-root';
+const MESSAGE_REFRESH = 'logictab:refresh';
 const Z_INDEX = '2147483647';
 let waitingForGroupInteraction = false;
 let contextInvalidated = false;
@@ -60,7 +60,7 @@ function observeHighlight() {
  */
 function mark(state) {
   try {
-    document.documentElement.setAttribute('data-tabpilot', state);
+    document.documentElement.setAttribute('data-logictab', state);
   } catch (err) {
     // 极少数页面可能限制属性写入，忽略即可
   }
@@ -346,11 +346,11 @@ async function refresh(force = false) {
 
 browser.runtime.onMessage.addListener((message, sender, respond) => {
   if (contextInvalidated) return;
-  if (message?.type === 'tabpilot:group-order-watch') {
+  if (message?.type === 'logictab:group-order-watch') {
     waitingForGroupInteraction = message.enabled === true;
     return;
   }
-  if (message?.type === 'tabpilot:title-context') {
+  if (message?.type === 'logictab:title-context') {
     respond({ url: location.href, title: titleState.applied !== null && document.title === titleState.applied
       ? titleState.input : document.title });
     return;
@@ -363,7 +363,7 @@ const groupInteraction = async event => {
   if (contextInvalidated || !waitingForGroupInteraction || event.isTrusted === false) return;
   waitingForGroupInteraction = false;
   try {
-    await browser.runtime.sendMessage({ type: 'tabpilot:page-interaction' });
+    await browser.runtime.sendMessage({ type: 'logictab:page-interaction' });
   } catch (error) {
     if (!stopInvalidatedContext(error)) waitingForGroupInteraction = true;
   }

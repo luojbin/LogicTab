@@ -1,11 +1,12 @@
-const OPTIONS_MENU_ID = 'tabpilot-options';
+const OPTIONS_MENU_ID = 'logictab-options';
 
 /** Firefox 图标右键菜单；菜单持久化，后台唤醒时只重挂事件监听。 */
 export function registerToolbarMenu(api, onError = () => {}) {
   if (!api.menus) return;
   api.runtime.onInstalled.addListener(async () => {
     try {
-      // 更新或开发重载时替换已有项，避免重复 id。
+      // 清理更名前的持久化菜单，再替换当前项，避免升级后重复。
+      await api.menus.remove('tabpilot-options').catch(() => {});
       await api.menus.remove(OPTIONS_MENU_ID).catch(() => {});
       api.menus.create({
         id: OPTIONS_MENU_ID,

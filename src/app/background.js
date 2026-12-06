@@ -95,7 +95,7 @@ async function syncGroupInteractionWatch(windowId) {
     if (!tab) return;
     const enabled = groupOrderGuard.isEditing(windowId);
     await browser.tabs.sendMessage(tab.id, {
-      type: 'tabpilot:group-order-watch', enabled
+      type: 'logictab:group-order-watch', enabled
     });
     if (enabled) watchingGroupWindows.add(windowId);
     else watchingGroupWindows.delete(windowId);
@@ -478,7 +478,7 @@ browser.tabs.onCreated.addListener((tab) => {
 /** URL 更新独立刷新页面效果，不依赖群组开关、阈值或动作结果。 */
 async function refreshNavigatedPage(tabId) {
   try {
-    await browser.tabs.sendMessage(tabId, { type: 'tabpilot:refresh', reason: 'navigation' });
+    await browser.tabs.sendMessage(tabId, { type: 'logictab:refresh', reason: 'navigation' });
   } catch {
     // 新文档可能尚未注入，或该页面不允许内容脚本；初始化查询/URL 兜底负责恢复。
   }
@@ -598,7 +598,7 @@ async function refreshPages() {
   }
   await Promise.all(tabs.filter(tab => tab && typeof tab.id === 'number' && /^https?:\/\//i.test(tab.url || tab.pendingUrl || '')).map(async tab => {
     try {
-      await browser.tabs.sendMessage(tab.id, { type: 'tabpilot:refresh' });
+      await browser.tabs.sendMessage(tab.id, { type: 'logictab:refresh' });
     } catch (err) {
       Logger.warn('页面标识刷新通知失败', { tabId: tab.id, error: String(err) });
     }
@@ -610,7 +610,7 @@ async function refreshPages() {
 // 避免依赖「监听器返回 Promise」这种只在 Firefox 生效的行为。
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message !== 'object') return undefined;
-  if (message.type === 'tabpilot:page-interaction') {
+  if (message.type === 'logictab:page-interaction') {
     if (!Number.isInteger(sender?.tab?.windowId)) return undefined;
     groupOrderReady.then(() => {
       groupOrderGuard.interaction(sender.tab.windowId);
@@ -667,7 +667,7 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === 'page-style') {
     // 页面重载后重新接上尚未结束的命名交互，不额外增加启动查询。
     if (sender?.tab?.active && groupOrderGuard.isEditing(sender.tab.windowId)) {
-      browser.tabs.sendMessage(sender.tab.id, { type: 'tabpilot:group-order-watch', enabled: true }).catch(() => {});
+      browser.tabs.sendMessage(sender.tab.id, { type: 'logictab:group-order-watch', enabled: true }).catch(() => {});
     }
     resolvePageStyle(sender && sender.tab, message.url)
       .then((style) => sendResponse(style))
@@ -688,7 +688,7 @@ browser.storage.onChanged.addListener((changes, areaName) => {
   manualGroup.settingsChanged().catch(err => Logger.warn('更新分组提示设置失败', String(err)));
 });
 
-// 测试直接导入编排接口；控制台调试使用下方的 TabPilotDebug。
+// 测试直接导入编排接口；控制台调试使用下方的 LogicTabDebug。
 export { flush, flushWindowOrder, schedule, syncAll, collapseGroups, handleToolbarClick, executeToolbarClick };
 
 /**
@@ -751,5 +751,5 @@ const Debug = {
 
 Debug.openOptions = () => browser.runtime.openOptionsPage();
 
-globalThis.TabPilotDebug = Debug;
+globalThis.LogicTabDebug = Debug;
 export { Debug };

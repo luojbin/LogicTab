@@ -127,7 +127,7 @@ output/logictab-<version>-edge.zip
 ## 代码约定
 
 - 分层：`core`（纯逻辑）/ `app`（浏览器 API）/ `ui`（配置页）/ `platform`（平台入口）。
-- 不要新增全局变量；只有后台保留 `globalThis.TabPilotDebug` 作为控制台调试入口。
+- 不要新增全局变量；只有后台保留 `globalThis.LogicTabDebug` 作为控制台调试入口。
 - 新增 UI 文案时，同时更新 `src/ui/i18n.js` 的中英文；用户数据（分组名、备注、匹配路径、测试文本）不得被翻译。
 - manifest 名称 / 描述 / 工具栏标题使用 `_locales` 的 `__MSG_*__` 占位符；`_locales` 目录必须随构建复制到包根目录。
 - Firefox 专用字段（`browser_specific_settings`、`data_collection_permissions`）不能进 Chromium manifest。

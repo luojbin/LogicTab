@@ -11,9 +11,9 @@ export const TARGETS = {
 export function buildDefines(target) {
   const config = TARGETS[target];
   return {
-    __TABPILOT_TARGET__: JSON.stringify(target),
-    __TABPILOT_DEFAULT_THEME__: JSON.stringify(config.theme),
-    __TABPILOT_COLOR_LABEL_SET__: JSON.stringify(config.colorLabels)
+    __LOGICTAB_TARGET__: JSON.stringify(target),
+    __LOGICTAB_DEFAULT_THEME__: JSON.stringify(config.theme),
+    __LOGICTAB_COLOR_LABEL_SET__: JSON.stringify(config.colorLabels)
   };
 }
 

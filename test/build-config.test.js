@@ -28,7 +28,7 @@ test('三个声明式目标包含编译目标、主题和独立产物，Firefox 
   for (const [target, config] of Object.entries(TARGETS)) {
     assert.ok(config.build);
     assert.ok(COLOR_LABEL_SETS[config.colorLabels]);
-    assert.equal(JSON.parse(buildDefines(target).__TABPILOT_COLOR_LABEL_SET__), target === 'edge' ? 'edge' : 'standard');
+    assert.equal(JSON.parse(buildDefines(target).__LOGICTAB_COLOR_LABEL_SET__), target === 'edge' ? 'edge' : 'standard');
     assert.ok(COLOR_THEME_IDS.includes(config.theme));
     assert.equal(config.output('2.0.0'), `logictab-2.0.0-${target}.zip`);
     names.add(config.output('2.0.0'));

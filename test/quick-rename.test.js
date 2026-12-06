@@ -102,7 +102,7 @@ for (const namespace of ['menus', 'contextMenus']) {
     const f = fixture(namespace);
     await f.installed[0]();
     assert.deepEqual(f.menus[0].contexts, ['tab']);
-    await f.clicked[0]({ menuItemId: 'tabpilot-quick-rename' }, f.tab);
+    await f.clicked[0]({ menuItemId: 'logictab-quick-rename' }, f.tab);
     assert.deepEqual(f.opened[0], { windowId: 1 });
     assert.equal((await f.send({ type: 'quick-rename-pending', windowId: 1 })).title, '');
     assert.equal(await f.send({ type: 'quick-rename-pending', windowId: 1 }), null);
@@ -238,7 +238,7 @@ test('已有快捷规则：识别并回填字面目标，切换参数选项更�
   await f.send(original);
   // 另一条宽泛的手写规则必须保留。
   f.config.globalTitleRule.rules.push({ titlePattern: '', urlPattern: '.*', replacement: 'Generic', description: 'Manual' });
-  await f.clicked[0]({ menuItemId: 'tabpilot-quick-rename' }, f.tab);
+  await f.clicked[0]({ menuItemId: 'logictab-quick-rename' }, f.tab);
   const loaded = await f.send({ type: 'quick-rename-pending', windowId: 1 });
   assert.equal(loaded.title, '$Original');
   assert.ok(loaded.previousRule);
@@ -261,13 +261,13 @@ test('无快捷规则重置不保存配置，旧浏览器 openPopup 失败可点
   assert.equal((await f.send({ type: 'quick-rename-reset', url: f.tab.url, previousRule: null })).ok, true);
   assert.equal(writes, 0);
   f.api.action.openPopup = async () => { throw new Error('not supported'); };
-  await f.clicked[0]({ menuItemId: 'tabpilot-quick-rename' }, f.tab);
+  await f.clicked[0]({ menuItemId: 'logictab-quick-rename' }, f.tab);
   assert.equal((await f.send({ type: 'quick-rename-pending', windowId: 1 })).tabId, 7);
 });
 
 test('重命名目标已关闭：消费请求并返回目标信息，不误执行普通工具栏动作', async () => {
   const f = fixture();
-  await f.clicked[0]({ menuItemId: 'tabpilot-quick-rename' }, f.tab);
+  await f.clicked[0]({ menuItemId: 'logictab-quick-rename' }, f.tab);
   f.api.tabs.get = async () => { throw new Error('closed tab'); };
   const result = await f.send({ type: 'quick-rename-pending', windowId: 1 });
   assert.equal(result.tabId, 7);
@@ -314,7 +314,7 @@ test('后台使用页面原标题识别组内来源，无快捷规则重置不�
     titleRule: spec([entry('', 'Group', 'App')]) });
   f.tab.title = 'Group';
   f.api.tabs.sendMessage = async () => ({ url: f.tab.url, title: 'App' });
-  await f.clicked[0]({ menuItemId: 'tabpilot-quick-rename' }, f.tab);
+  await f.clicked[0]({ menuItemId: 'logictab-quick-rename' }, f.tab);
   const pending = await f.send({ type: 'quick-rename-pending', windowId: 1 });
   assert.equal(pending.managedSource, 'group');
   assert.equal(pending.title, '');

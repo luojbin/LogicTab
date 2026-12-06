@@ -21,13 +21,15 @@ test('Firefox 图标选项：安装时创建，点击仅打开设置', async () 
   };
   registerToolbarMenu(api);
   assert.equal(items.size,0);
+  items.set('tabpilot-options', { id: 'tabpilot-options' });
   await installed[0]();
+  assert.equal(items.has('tabpilot-options'), false);
   await installed[0]();
   assert.equal(items.size,1);
-  assert.deepEqual(items.get('tabpilot-options'),{id:'tabpilot-options',title:'选项',contexts:['action']});
+  assert.deepEqual(items.get('logictab-options'),{id:'logictab-options',title:'选项',contexts:['action']});
   await clicked[0]({menuItemId:'other'});
   assert.equal(opened,0);
-  await clicked[0]({menuItemId:'tabpilot-options'});
+  await clicked[0]({menuItemId:'logictab-options'});
   assert.equal(opened,1);
 });
 
