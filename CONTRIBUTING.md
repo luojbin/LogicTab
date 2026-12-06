@@ -1,4 +1,4 @@
-# TabPilot 开发指南
+# LogicTab（罗集）开发指南
 
 本文面向开发者和源码审核人员，说明架构、构建、测试、调试与发布流程。功能用法见 [README](README.md)，需求、范围和验收标准见 [PRD](docs/PRD.md)。
 
@@ -71,6 +71,10 @@ output/                扩展 ZIP 等本地产物（不提交 Git）
 
 四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `tabpilot:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
 
+## 名称与兼容标识
+
+自 2.0.0 起，产品名称为 LogicTab，中文名为“罗集”，原名 TabPilot。文档使用新品牌名，历史商店条目和发布记录保留旧名。当前仓库地址、商店 URL、存储键和消息前缀 `tabpilot:`、页面调试标记 `data-tabpilot` 及 `TabPilotDebug` 等技术标识仍按源码保留；不可仅因品牌更名替换这些标识，以免丢失已有配置或破坏调试命令。界面、AI 提示词及日志使用 LogicTab，2.0.0 的 ZIP 和导出 JSON 文件名前缀使用 `logictab-`。
+
 ## ES Module 与构建
 
 源码使用 `import` / `export`，`package.json` 声明 `"type": "module"`。新增依赖直接在使用它的文件中导入，不需要在 manifest 或 HTML 中排列基础脚本顺序；仍需避免循环依赖和错误的异步初始化顺序。
@@ -95,9 +99,9 @@ npm run build:edge     # 仅 Edge
 
 | 目标 | 加载目录 | ZIP |
 |---|---|---|
-| Firefox | `dist/firefox/` | `output/tabpilot-<version>-firefox.zip` |
-| Chrome | `dist/chrome/` | `output/tabpilot-<version>-chrome.zip` |
-| Edge | `dist/edge/` | `output/tabpilot-<version>-edge.zip` |
+| Firefox | `dist/firefox/` | `output/logictab-<version>-firefox.zip` |
+| Chrome | `dist/chrome/` | `output/logictab-<version>-chrome.zip` |
+| Edge | `dist/edge/` | `output/logictab-<version>-edge.zip` |
 
 构建前会清理对应目标的 `dist` 目录，再合并 manifest、注入 `package.json` 的版本、打包 JS、复制 HTML / 图标 / LICENSE / `_locales` 并生成 ZIP。只修改源码和模板，不直接编辑 `dist/`。当前不提供 watch 或 sourcemap，修改源码后需重新构建。
 
@@ -292,7 +296,7 @@ npm ci
 npm run build:firefox
 ```
 
-生成目录为 `dist/firefox/`，ZIP 为 `output/tabpilot-<version>-firefox.zip`。如需验证，可继续执行 `npm test` 和 `npm run lint`。重建时比对未签名扩展文件的内容；签名后的 XPI 额外含 Mozilla 签名信息。
+生成目录为 `dist/firefox/`，ZIP 为 `output/logictab-<version>-firefox.zip`。如需验证，可继续执行 `npm test` 和 `npm run lint`。重建时比对未签名扩展文件的内容；签名后的 XPI 额外含 Mozilla 签名信息。
 
 提交时注明实际操作系统、Node/npm 版本及构建命令。构建指南与官方流程分别见 [Mozilla 源码提交](https://www.extensionworkshop.com/documentation/publish/source-code-submission/)、[Mozilla 签名与分发](https://www.extensionworkshop.com/documentation/publish/signing-and-distribution-overview/)、[GitHub Release 管理](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)。
 

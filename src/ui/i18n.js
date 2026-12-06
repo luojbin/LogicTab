@@ -1,5 +1,5 @@
 /**
- * TabPilot 配置页文案
+ * LogicTab 配置页文案
  *
  * 语言只影响配置页的展示，不改变规则组名、匹配路径、备注等用户数据。
  * 语言偏好属于配置本身（`config.language`），随保存 / 导入导出。
@@ -189,7 +189,7 @@ const EN = {
   '规则已保存，但同步失败，请稍后重试同步。': 'Rule saved, but sync failed. Try syncing again later.',
   '已加入匹配规则。': 'Match pattern added.',
 
-  'TabPilot 操作': 'TabPilot Actions',
+  'LogicTab 操作': 'LogicTab Actions',
   '设置': 'Settings',
   '正在执行…': 'Working…',
   '无法打开设置，请重试。': 'Could not open settings. Try again.',
@@ -203,7 +203,7 @@ const EN = {
     'Group duplicated at the end. Adjust match patterns as needed, enable it, then save.',
 
   // 页面框架
-  'TabPilot 设置': 'TabPilot Settings',
+  'LogicTab 设置': 'LogicTab Settings',
   '启用自动归组': 'Enable auto-grouping',
   '保存并应用': 'Save & apply',
   '放弃修改': 'Discard changes',
@@ -451,8 +451,8 @@ const PATTERNS = [
   ],
   [/^已导出 (\d+) 个规则组到 (.+)$/, 'Exported $1 rule groups to $2'],
   [
-    /^导入失败：(.+) 不是合法的 TabPilot 配置$/,
-    'Import failed: $1 is not a valid TabPilot config'
+    /^导入失败：(.+) 不是合法的 LogicTab 配置$/,
+    'Import failed: $1 is not a valid LogicTab config'
   ],
   [
     /^配置已保存，但同步已打开的标签页失败：(.+)$/,

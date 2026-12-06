@@ -1,4 +1,6 @@
-# TabPilot 配置 JSON 格式参考
+# LogicTab（罗集）配置 JSON 格式参考
+
+自插件 2.0.0 起，TabPilot 更名为 LogicTab（罗集）。更名本身不改变配置格式或存储键；`tabpilot:config` 仍为当前源码使用的存储键。
 
 本文记录正式发布后的配置格式历史及当前开发格式。`schemaVersion` 是配置格式版本，与插件的 `MAJOR.MINOR.PATCH` 版本号相互独立。
 

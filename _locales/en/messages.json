@@ -1,12 +1,12 @@
 {
   "extensionName": {
-    "message": "TabPilot"
+    "message": "LogicTab"
   },
   "extensionDescription": {
     "message": "Rule-based tab manager: auto-group tabs, color groups, highlight pages, and rewrite tab titles."
   },
   "actionTitle": {
-    "message": "TabPilot: sync tabs now"
+    "message": "LogicTab: Rule-based tab management"
   },
   "optionsMenu": {
     "message": "Options"

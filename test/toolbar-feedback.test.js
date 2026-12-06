@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { toolbarFeedback } from '../src/core/toolbar-feedback.js';
 
 test('工具栏提示：中英、折叠和失败结果', () => {
-  assert.equal(toolbarFeedback({}, 'zh'), 'TabPilot：同步完成');
+  assert.equal(toolbarFeedback({}, 'zh'), 'LogicTab：同步完成');
   for (const action of ['syncCollapseInactive','syncCollapseAll']) {
     const message = toolbarFeedback({ action, collapsed: 2, failed: 1 }, 'en');
     assert.match(message, /Sync complete/);
@@ -11,7 +11,7 @@ test('工具栏提示：中英、折叠和失败结果', () => {
     assert.match(message, /1 failed/);
   }
   assert.match(toolbarFeedback({}, 'en', true), /Action failed/);
-  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'zh'), 'TabPilot：重新分组完成');
-  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'en'), 'TabPilot: Regrouping complete');
+  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'zh'), 'LogicTab：重新分组完成');
+  assert.equal(toolbarFeedback({ action: 'organizeByRules' }, 'en'), 'LogicTab: Regrouping complete');
 });
 

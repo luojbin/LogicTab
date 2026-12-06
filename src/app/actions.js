@@ -5,7 +5,7 @@ import { countMatchingTabs } from '../core/rules.js';
 import { markAutomaticGrouping, clearAutomaticGrouping, finishAutomaticGrouping } from '../core/manual-group-rule.js';
 
 /**
- * TabPilot 动作执行层
+ * LogicTab 动作执行层
  *
  * 这是唯一直接调用 browser.tabs.group / browser.tabGroups.* 的层，
  * 规则引擎只产出“命中了哪条规则”，不关心浏览器 API。

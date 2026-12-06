@@ -1,11 +1,11 @@
 /** 所有目标差异集中声明；构建主流程不判断具体浏览器。 */
 export const TARGETS = {
   firefox: { manifest: 'manifest.firefox.json', build: 'firefox140', theme: 'firefox-light', colorLabels: 'standard',
-    output: version => `tabpilot-${version}-firefox.zip` },
+    output: version => `logictab-${version}-firefox.zip` },
   chrome: { manifest: 'manifest.chrome.json', build: 'chrome116', theme: 'chrome-light', colorLabels: 'standard',
-    output: version => `tabpilot-${version}-chrome.zip` },
+    output: version => `logictab-${version}-chrome.zip` },
   edge: { manifest: 'manifest.edge.json', build: 'chrome116', theme: 'edge-light', colorLabels: 'edge',
-    output: version => `tabpilot-${version}-edge.zip` }
+    output: version => `logictab-${version}-edge.zip` }
 };
 
 export function buildDefines(target) {

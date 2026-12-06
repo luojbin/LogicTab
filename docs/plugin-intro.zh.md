@@ -1,6 +1,6 @@
-# TabPilot 插件简介
+# LogicTab（罗集）插件简介
 
-TabPilot 是一个本地标签页管理器，支持 Firefox、Chrome 和 Edge。用统一的 URL 规则自动归组、上色、显示页面标识和改写标题，无网络请求、不上传数据。
+LogicTab（罗集，原名 TabPilot，自 2.0.0 起更名）是一个本地标签页管理器，支持 Firefox、Chrome 和 Edge。用统一的 URL 规则自动归组、上色、显示页面标识和改写标题，无网络请求、不上传数据。
 
 ## 主要功能
 

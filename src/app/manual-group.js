@@ -92,7 +92,7 @@ export function createManualGroupController(api, store, onSaved = async () => {}
         if (!group.title?.trim()) return;
         const rules = config.rules.filter(rule => rule.name.trim() === group.title.trim());
         if (rules.length !== 1 || !tabGroupEnabled(rules[0]) || rules.some(rule => ruleMatchesUrl(rule, tab.url))) return;
-        // 仅现有 TabPilot 规则对应的分组参与提示。
+        // 仅现有 LogicTab 规则对应的分组参与提示。
         const items = await read();
         const existing = items.find(item => item.tabId === tabId && item.groupId === change.groupId &&
           item.windowId === tab.windowId && item.ruleId === rules[0].id && item.pattern === pattern);

@@ -30,8 +30,9 @@ test('三个声明式目标包含编译目标、主题和独立产物，Firefox 
     assert.ok(COLOR_LABEL_SETS[config.colorLabels]);
     assert.equal(JSON.parse(buildDefines(target).__TABPILOT_COLOR_LABEL_SET__), target === 'edge' ? 'edge' : 'standard');
     assert.ok(COLOR_THEME_IDS.includes(config.theme));
-    names.add(config.output('1.3.0'));
-    const manifest = mergeManifest(json('base.json'), json(config.manifest), '1.3.0');
+    assert.equal(config.output('2.0.0'), `logictab-2.0.0-${target}.zip`);
+    names.add(config.output('2.0.0'));
+    const manifest = mergeManifest(json('base.json'), json(config.manifest), '2.0.0');
     for (const permission of ['tabs', 'tabGroups', 'storage']) assert.ok(manifest.permissions.includes(permission));
     if (target === 'firefox') {
       assert.ok(manifest.permissions.includes('menus'));

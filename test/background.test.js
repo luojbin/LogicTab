@@ -748,11 +748,11 @@ test('popup 动作：返回本地化结果，不向网页发送提示', async ()
   state.storedConfig = { ...configWith([]), clickAction: 'organizeByRules', language: 'zh' };
   const result = await sendMessage({ type: 'toolbar-execute', windowId: 1 }, { url: browser.runtime.getURL('src/ui/popup.html') });
   assert.equal(result.ok, true);
-  assert.equal(result.text, 'TabPilot：重新分组完成');
+  assert.equal(result.text, 'LogicTab：重新分组完成');
   assert.deepEqual(state.pageMessages, []);
   state.storedConfig.globalEnabled = false;
   const resultWithLegacyFlag = await Background.executeToolbarClick({ windowId: 1 });
-  assert.equal(resultWithLegacyFlag.text, 'TabPilot：重新分组完成');
+  assert.equal(resultWithLegacyFlag.text, 'LogicTab：重新分组完成');
 });
 
 test('popup 动作：拒绝网页来源与非法窗口', async () => {

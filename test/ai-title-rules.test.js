@@ -29,7 +29,7 @@ test('需求始终放在末尾，未编辑的提示词要求 AI 先澄清而非�
       assert.ok(prompt.endsWith(']'));
       assert.ok(prompt.includes(language === 'en' ? 'do not generate rules yet' : '暂时不要生成规则'));
       assert.ok(prompt.includes(language === 'en' ? 'code block labeled json' : '标记为 json 的 Markdown 代码块'));
-      assert.ok(prompt.includes(language === 'en' ? 'paste it into the right-hand field of TabPilot' : '粘贴到 TabPilot 的 AI 辅助编写弹框右侧'));
+      assert.ok(prompt.includes(language === 'en' ? 'paste it into the right-hand field of LogicTab' : '粘贴到 LogicTab 的 AI 辅助编写弹框右侧'));
     }
   }
 });

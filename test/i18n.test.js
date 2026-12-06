@@ -15,7 +15,7 @@ test('英文导入详情指出旧字段的新位置，保留规则路径', () =>
 test('i18n：静态文案与模板切换到英文', () => {
   setLanguage('en');
 
-  assert.equal(t('TabPilot 设置'), 'TabPilot Settings');
+  assert.equal(t('LogicTab 设置'), 'LogicTab Settings');
   assert.equal(t('规则组'), 'Rule groups');
   assert.equal(t('规则组名'), 'Rule group name');
   assert.equal(t('标签页群组前置'), 'Groups first');

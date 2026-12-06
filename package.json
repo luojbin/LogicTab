@@ -1,5 +1,5 @@
 {
-  "name": "tab-pilot",
+  "name": "logic-tab",
   "version": "2.0.0",
   "private": true,
   "description": "跨浏览器标签页管理器（WebExtensions，支持 Firefox / Chrome / Edge）",

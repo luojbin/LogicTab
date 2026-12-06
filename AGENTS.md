@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本文件给在 TabPilot 仓库里工作的 AI / 自动化代理使用。DSH 会读取仓库根目录的 `AGENTS.md`，作为本项目的默认工作约定。
+本文件给在 LogicTab（罗集，原名 TabPilot）仓库里工作的 AI / 自动化代理使用。DSH 会读取仓库根目录的 `AGENTS.md`，作为本项目的默认工作约定。
 
 ## 项目速览
 
@@ -114,9 +114,9 @@ npm run lint
 dist/firefox/                       Firefox 加载目录
 dist/chrome/                        Chrome 加载目录
 dist/edge/                          Edge 加载目录
-output/tabpilot-<version>-firefox.zip
-output/tabpilot-<version>-chrome.zip
-output/tabpilot-<version>-edge.zip
+output/logictab-<version>-firefox.zip
+output/logictab-<version>-chrome.zip
+output/logictab-<version>-edge.zip
 ```
 
 - `npm run lint` 只检查 `dist/firefox`，必须在 build 之后跑。
@@ -137,7 +137,7 @@ output/tabpilot-<version>-edge.zip
 ## 发布检查
 
 1. 完整环境执行 `npm ci`、`npm test`、`npm run build`、`npm run lint`。
-2. Firefox：上传 `output/tabpilot-<version>-firefox.zip` 到 AMO，下载签名 xpi。
-3. Chrome / Edge：分别上传 `output/tabpilot-<version>-chrome.zip` 和 `output/tabpilot-<version>-edge.zip` 到对应商店。
+2. Firefox：上传 `output/logictab-<version>-firefox.zip` 到 AMO，下载签名 xpi。
+3. Chrome / Edge：分别上传 `output/logictab-<version>-chrome.zip` 和 `output/logictab-<version>-edge.zip` 到对应商店。
 4. Edge Partner Center 会按 `_locales` 识别语言；补齐每种语言的 Description、logo、截图。
 5. 记录实际使用的版本号、产物名、商店审核状态。

@@ -28,7 +28,7 @@ import {
 } from './i18n.js';
 
 /**
- * TabPilot 配置页逻辑（两栏：左侧规则组列表 + 右侧规则组详情）
+ * LogicTab 配置页逻辑（两栏：左侧规则组列表 + 右侧规则组详情）
  *
  * 左侧只负责「选哪个规则组、叫什么、什么颜色、是否启用」以及排序/删除；
  * 右侧负责选中规则组的详细配置（匹配路径、阈值、折叠、备注），
@@ -2266,7 +2266,7 @@ function exportableConfig() {
 function exportFileName() {
   const now = new Date();
   const pad = (value) => String(value).padStart(2, '0');
-  return `tabpilot-config-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.json`;
+  return `logictab-config-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}.json`;
 }
 
 function exportToFile() {
@@ -2401,7 +2401,7 @@ async function importFromText(text, label, reportIssue = setStatus) {
   if (busy) return;
   const parsed = Store.parseConfigText(text);
   if (parsed.ok !== true) {
-    reportIssue('error', `导入失败：${label} 不是合法的 TabPilot 配置`, parsed.errors);
+    reportIssue('error', `导入失败：${label} 不是合法的 LogicTab 配置`, parsed.errors);
     return;
   }
 

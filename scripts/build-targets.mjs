@@ -4,7 +4,7 @@
  * - manifests/base.json 放共享字段
  * - manifests/manifest.<target>.json 放该目标独有的字段
  * - 版本号统一从 package.json 注入
- * - 产物：dist/<target>/ 与 output/tabpilot-<version>-<target>.zip
+ * - 产物：dist/<target>/ 与 output/logictab-<version>-<target>.zip
  *
  * 用法：
  *   node scripts/build-targets.mjs            # 三个目标都构建

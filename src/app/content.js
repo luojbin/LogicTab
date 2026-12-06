@@ -3,7 +3,7 @@ import * as Highlight from '../core/highlight.js';
 import * as TitleRule from '../core/title-rule.js';
 
 /**
- * TabPilot 页面内标识（content script）
+ * LogicTab 页面内标识（content script）
  *
  * 只做一件事：向 background 询问「当前页面属于哪个分组、要不要显示标识」，
  * 需要时在页面上叠一层 fixed 覆盖层（边框 + banner），不需要时移除。
@@ -225,11 +225,11 @@ function attemptTitle() {
     if (!outcome.ok) {
       if (!loggedInvalid) {
         loggedInvalid = true;
-        console.warn('[TabPilot] 标题规则无效', outcome.error || outcome.reason);
+        console.warn('[LogicTab] 标题规则无效', outcome.error || outcome.reason);
       }
     } else if (!loggedNoMatch) {
       loggedNoMatch = true;
-      console.info('[TabPilot] 标题规则未命中：', outcome.reason, '（等页面设置标题后会重试）');
+      console.info('[LogicTab] 标题规则未命中：', outcome.reason, '（等页面设置标题后会重试）');
     }
     return false;
   }
@@ -240,7 +240,7 @@ function attemptTitle() {
   titleState.applied = outcome.result;
   if (current !== outcome.result) {
     document.title = outcome.result;
-    console.info('[TabPilot] 标题已改写：', current, '→', outcome.result);
+    console.info('[LogicTab] 标题已改写：', current, '→', outcome.result);
   }
   return true;
 }
@@ -314,7 +314,7 @@ async function refresh(force = false) {
     styleUrl = null;
     restoreTitle();
     mark('off');
-    console.warn('[TabPilot] 页面标识查询失败', err);
+    console.warn('[LogicTab] 页面标识查询失败', err);
     removeRoot();
     return;
   } finally {

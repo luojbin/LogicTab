@@ -1,6 +1,6 @@
 import { tabGroupEnabled } from './tab-group.js';
 /**
- * TabPilot 规则引擎（纯函数层）
+ * LogicTab 规则引擎（纯函数层）
  *
  * 设计约束：本文件不依赖任何 browser.* API，可以在 Node 下直接单测。
  * 浏览器侧由 background.js 传入 tab / rules / context。

@@ -8,7 +8,7 @@ import { compilePattern } from '../core/title-rule.js';
 import { GROUP_COLORS, DEFAULT_COLOR, colorOf } from '../core/group-colors.js';
 
 /**
- * TabPilot 存储层
+ * LogicTab 存储层
  *
  * 唯一负责读写 browser.storage.local 的地方；所有配置读取都从这里走，
  * 以后换 IndexedDB / 同步存储只改本文件。

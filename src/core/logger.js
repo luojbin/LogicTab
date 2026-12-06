@@ -1,5 +1,5 @@
 /**
- * TabPilot 日志层
+ * LogicTab 日志层
  *
  * v0.1.0 只做控制台输出 + 内存环形缓冲，供 background 调试用。
  * v0.3.0 接入日志页时把缓冲换成 storage.local 落盘，接口保持不变。
@@ -22,7 +22,7 @@ function record(level, message, detail) {
     buffer.splice(0, buffer.length - MAX_ENTRIES);
   }
 
-  const line = `[TabPilot] ${entry.time} ${level.toUpperCase()} ${message}`;
+  const line = `[LogicTab] ${entry.time} ${level.toUpperCase()} ${message}`;
   const payload = detail === undefined ? undefined : detail;
   if (level === 'error') console.error(line, payload);
   else if (level === 'warn') console.warn(line, payload);

@@ -16,7 +16,7 @@ import * as Logger from '../core/logger.js';
 import * as Highlight from '../core/highlight.js';
 
 /**
- * TabPilot 后台调度
+ * LogicTab 后台调度
  *
  * 职责：监听 tab 事件 → 防抖合并 → 读配置 → 纯函数匹配 → 执行动作 → 记日志。
  * 判定逻辑全部在 rules.js，这里只做编排，方便单测其余部分。

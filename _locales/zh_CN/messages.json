@@ -1,12 +1,12 @@
 {
   "extensionName": {
-    "message": "TabPilot"
+    "message": "LogicTab 罗集"
   },
   "extensionDescription": {
     "message": "标签页管理器：按规则自动归组、上色，并可在页面内显示规则组标识、按规则改写标签页标题。"
   },
   "actionTitle": {
-    "message": "TabPilot：立即同步标签页"
+    "message": "LogicTab 罗集：标签页规则管理"
   },
   "optionsMenu": {
     "message": "选项"

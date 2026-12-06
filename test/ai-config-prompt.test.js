@@ -16,6 +16,8 @@ const windows = [
 for (const language of ['zh', 'en']) {
   test(`配置提示词保留窗口、群组归属、重复页和完整网址（${language}）`, () => {
     const prompt = buildConfigPrompt(windows, language);
+    assert.ok(prompt.includes('LogicTab'));
+    assert.ok(!prompt.includes('TabPilot'));
     const blocks = [...prompt.matchAll(/```json\n([\s\S]*?)\n```/g)];
     assert.deepEqual(JSON.parse(blocks[1][1]), { windows });
     const instructions = prompt.slice(0, prompt.indexOf('```json'));
@@ -29,6 +31,8 @@ for (const language of ['zh', 'en']) {
 
   test(`基础示例能通过真实配置校验并匹配路径，需求在最后（${language}）`, () => {
     const prompt = buildConfigPrompt(windows, language);
+    assert.ok(prompt.includes('LogicTab'));
+    assert.ok(!prompt.includes('TabPilot'));
     const blocks = [...prompt.matchAll(/```json\n([\s\S]*?)\n```/g)];
     assert.equal(blocks.length, 2);
     const example = JSON.parse(blocks[0][1]);

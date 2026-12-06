@@ -56,7 +56,7 @@ export async function startPopup(api = browser, doc = document, view = window, r
     language = resolveLanguage(config.language);
     setLanguage(language);
     doc.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
-    doc.title = t('TabPilot 操作');
+    doc.title = t('LogicTab 操作');
     settings.textContent = t('设置');
     status.textContent = t('正在执行…');
     const current = await api.windows.getCurrent();

@@ -1,5 +1,5 @@
 /**
- * TabPilot 页面内标识规格（纯函数）
+ * LogicTab 页面内标识规格（纯函数）
  *
  * 一条规则可以附带一个 highlight 配置：
  *   enabled            是否在该分组的页面上显示标识
