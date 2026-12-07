@@ -9,7 +9,7 @@
 - **配置**：全部在可视化配置页里完成，支持导入 / 导出 JSON
 - **界面**：中英双语，默认跟随浏览器语言，也可在配置页手动切换
 
-> 自 **2.0.0** 起，插件由 **TabPilot** 更名为 **LogicTab**，中文名为 **罗集**。已发布的 1.x 版本仍使用旧名。
+> 自 **2.0.0** 起，插件由 **TabPilot** 更名为 **LogicTab**，中文名为 **罗集**。已发布的 1.x 版本仍使用旧名。2.0.0 使用新的扩展 ID 和存储键，不自动继承旧版配置；请先从旧版本导出 JSON，再导入 LogicTab。
 
 > 当前源码版本为 **2.0.0**；功能与验收进度见 [开发计划](docs/development-plan.md)。v1.2.0 已发布并完成三浏览器验证，2.0.0 的新增功能验证状态单独记录。
 
@@ -23,7 +23,7 @@
 
 ### Firefox
 
-**商店安装**：[TabPilot — Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/)（版本：**1.2.0**）。
+**商店安装**：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/)（版本：**1.2.0**）。
 
 **从文件安装已签名版本**：
 
@@ -35,7 +35,7 @@
 
 ### Edge
 
-**商店安装**：[TabPilot — Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn)（版本：**1.2.0**）。
+**商店安装**：[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn)（版本：**1.2.0**）。
 
 **从 zip 包解压安装**：
 
@@ -83,8 +83,6 @@
 
 ### 匹配路径
 
-![](screenshot/tabPilot-1-自动分组.png)
-
 「匹配路径」是一组 URL 模式，**任意一条命中即算命中**，同一个分组可以覆盖多个站点。
 
 路径可以直接写简写，离开输入框或保存时会自动补全：
@@ -123,17 +121,11 @@
 
 ## 页面内标识
 
-![](screenshot/tabPilot-2-页面内标识.png)
-
-![](screenshot/tabPilot-2-页面内标识2.png)
-
 给分组开启后，命中该分组的页面会显示：
 
 - **边框**：上 / 右 / 下 / 左任选，宽度 1–24px，颜色自动取分组颜色，可调不透明度
 - **组名标识**：上 / 下 / 左 / 右四边（贴着边缘的小标签，宽度随文字、靠页内一侧圆角），以及四个角（45° 斜带，两端越过页面边缘被裁掉），显示分组名；尺寸 8–160px、字号 8–32px、不透明度可调
 - 边框和组名标识 的透明度**分别控制**：边框默认 100%（不透明），组名标识默认 60%
-
-![](screenshot/tabPilot-5-配置页2.png)
 
 配置页顶部有一个 **16:9 示意预览框**：用细条和斜线标出位置，组名标识内用 `XXX` 占位，颜色与透明度跟随当前配置，方便调参。
 
@@ -161,8 +153,6 @@ Firefox、Chrome、Edge 构建默认采用各自对应的浅色主题。主题�
 
 重命名规则工具栏提供“让 AI 帮我写…”：在弹框左侧编辑并复制提示词，交给任意 AI，再将返回的 JSON 粘贴到右侧，选择覆盖或合并到当前重命名规则。合并追加到末尾，保留启用状态；片段中的测试用例也会覆盖或合并，未提供时保留原用例。修改先进入草稿，需“保存并应用”生效。标签页信息下拉框默认不带，可选加入当前窗口中匹配正在编辑规则组的标签页，或当前窗口全部标签页的标题和 URL；全局命名区域不提供当前组范围。提示词、规则及测试用例可能包含敏感信息，请检查删改后再交给 AI；插件不直接调用 AI 服务。
 
-![](screenshot/tabPilot-3-标签页重命名.png)
-
 每个分组可以配置一组**命名规则**，按顺序匹配当前标签页的原标题和 URL，**命中第一条就停止**：
 
 | 字段 | 说明 |
@@ -184,10 +174,6 @@ Firefox、Chrome、Edge 构建默认采用各自对应的浅色主题。主题�
 URL 示例：标题条件留空、URL 条件填写 `https://example\.com/projects/([^/?#]+)`、目标文本填写 `${url.1} · ${title.0}`，可将固定标题 `App` 在地址 `https://example.com/projects/demo` 下改为 `demo · App`。旧配置导入时将 `$1`、`$<name>` 等转换为新版捕获语法；当前规则只使用 `${title.N}` / `${url.N}` 等带来源写法。显式的首尾 `^` / `$` 与隐含边界等价；转义的 `\$` 保留字面量含义。已有仅匹配标题片段的条件需明确写出 `.*`，URL 条件需包含协议和域名。
 
 ## 配置页说明
-
-以下截图来自早期界面，当前新增菜单和卡片布局以文字说明为准。
-
-![](screenshot/tabPilot-5-配置页.png)
 
 ### 左栏：全局配置 + 分组列表
 

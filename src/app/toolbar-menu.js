@@ -5,8 +5,7 @@ export function registerToolbarMenu(api, onError = () => {}) {
   if (!api.menus) return;
   api.runtime.onInstalled.addListener(async () => {
     try {
-      // 清理更名前的持久化菜单，再替换当前项，避免升级后重复。
-      await api.menus.remove('tabpilot-options').catch(() => {});
+      // 安装或重载时替换当前菜单项，避免重复。
       await api.menus.remove(OPTIONS_MENU_ID).catch(() => {});
       api.menus.create({
         id: OPTIONS_MENU_ID,

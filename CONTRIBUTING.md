@@ -71,9 +71,9 @@ output/                扩展 ZIP 等本地产物（不提交 Git）
 
 四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `logictab:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
 
-## 名称与兼容标识
+## 名称与内部标识
 
-自 2.0.0 起，产品名称为 LogicTab，中文名为“罗集”，原名 TabPilot。文档使用新品牌名，历史商店条目和发布记录保留旧名。仓库地址、商店 URL、Firefox 扩展 ID `tabpilot@local` 和存储键前缀 `tabpilot:` 保留，以兼容已有扩展身份和本地数据。构建常量使用 `__LOGICTAB_*`，内部消息前缀为 `logictab:`，页面调试标记为 `data-logictab`，控制台调试入口为 `LogicTabDebug`。界面、AI 提示词及日志使用 LogicTab，2.0.0 的 ZIP 和导出 JSON 文件名前缀使用 `logictab-`。
+自 2.0.0 起，产品名称为 LogicTab，中文名为“罗集”，原名 TabPilot。文档统一使用新品牌名，历史商店地址仅在本文件和 README 中保留。历史商店 URL 保留真实地址；Firefox 扩展 ID 改为 `logictab@local`，存储键统一使用 `logictab:` 前缀，不兼容旧扩展身份或旧存储键，不提供旧键迁移与旧菜单清理。升级前需从旧版本导出 JSON，在新版本中导入恢复；正式 schema 1 JSON 的导入迁移仍保留。构建常量使用 `__LOGICTAB_*`，内部消息前缀为 `logictab:`，页面调试标记为 `data-logictab`，控制台调试入口为 `LogicTabDebug`。界面、AI 提示词及日志使用 LogicTab，2.0.0 的 ZIP 和导出 JSON 文件名前缀使用 `logictab-`。
 
 ## ES Module 与构建
 
@@ -124,13 +124,13 @@ npm run build:edge     # 仅 Edge
 
 后台打开 popup 的版本边界见 [Firefox 官方说明](https://blog.mozilla.org/addons/2026/04/23/webextensions-api-changes-firefox-149-152/) 和 [Chromium action.openPopup](https://developer.chrome.com/docs/extensions/reference/api/action#method-openPopup)。这不影响用户直接点击图标打开 popup。
 
-事件页和 service worker 都可能被回收。内存日志、tab 事件防抖队列和自动归组抑制标记不持久化；手动补规则的待确认项保存在 storage.local 的 `tabpilot:manual-group-requests`，不属于导出配置。手动命名期间的前置等待状态独立保存在 storage.local 的 `tabpilot:group-order-editing`，后台重建后按实际仍存在的群组恢复，不属于导出配置。不能将进程一直存活作为业务前提。后台通过 tabs.onUpdated 的 URL 变化定向通知内容脚本，页面重新查询规则并同步高亮和标题；该通知独立于归组、阈值和严格模式的执行。内容脚本保留 popstate / hashchange 监听及独立的 1.5 秒 URL 兜底，未命中或关闭重命名时也运行；标题变更另由 MutationObserver 监听。相同 URL 的重复导航请求合并，配置变更仍强制刷新，过期响应被丢弃。
+事件页和 service worker 都可能被回收。内存日志、tab 事件防抖队列和自动归组抑制标记不持久化；手动补规则的待确认项保存在 storage.local 的 `logictab:manual-group-requests`，不属于导出配置。手动命名期间的前置等待状态独立保存在 storage.local 的 `logictab:group-order-editing`，后台重建后按实际仍存在的群组恢复，不属于导出配置。不能将进程一直存活作为业务前提。后台通过 tabs.onUpdated 的 URL 变化定向通知内容脚本，页面重新查询规则并同步高亮和标题；该通知独立于归组、阈值和严格模式的执行。内容脚本保留 popstate / hashchange 监听及独立的 1.5 秒 URL 兜底，未命中或关闭重命名时也运行；标题变更另由 MutationObserver 监听。相同 URL 的重复导航请求合并，配置变更仍强制刷新，过期响应被丢弃。
 
 ## 配置格式
 
 正式 schema 1 和当前 schema 2 的字段约束及迁移关系见 [配置 JSON 格式参考](docs/schema-reference.md)。
 
-配置保存在 `browser.storage.local` 的 `tabpilot:config`（见 `src/app/store.js`），导入 / 导出文件使用同一结构，当前为 `schemaVersion: 2`。一条规则对应一个标签页分组，`patterns` 里多个匹配路径任一命中即归组，数组顺序即优先级：
+配置保存在 `browser.storage.local` 的 `logictab:config`（见 `src/app/store.js`），导入 / 导出文件使用同一结构，当前为 `schemaVersion: 2`。一条规则对应一个标签页分组，`patterns` 里多个匹配路径任一命中即归组，数组顺序即优先级：
 
 ```json
 {
@@ -273,7 +273,7 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
 
 ## 发布与 Mozilla 源码审核
 
-现有商店条目：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/)、[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn)。已确认 Firefox 和 Edge 均已上架 1.2.0；各渠道版本和 2.0.0 提交状态分别记录在 [开发计划](docs/development-plan.md#已登记发布渠道)。
+已发布 1.2.0 的商店地址：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/)、[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn)。当前版本的发布状态见 [开发计划](docs/development-plan.md#已登记发布渠道)。
 
 版本号只在 `package.json` 中维护，由构建脚本注入 manifest。manifest、配置页与 ZIP 文件名均使用 package.json 中的同一个数字版本，不添加预发布后缀或 version_name。配置格式版本 `schemaVersion` 独立维护，不能随插件版本机械递增。
 

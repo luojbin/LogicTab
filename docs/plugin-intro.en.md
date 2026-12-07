@@ -1,6 +1,6 @@
 # LogicTab — Plugin Overview
 
-LogicTab (Chinese name: 罗集; formerly TabPilot, renamed starting with 2.0.0) is a local tab manager for Firefox, Chrome, and Edge. Shared URL rules group and color tabs, highlight pages, and rewrite titles. It makes no network requests and uploads no data.
+LogicTab (Chinese name: 罗集) is a local tab manager for Firefox, Chrome, and Edge. Shared URL rules group and color tabs, highlight pages, and rewrite titles. It makes no network requests and uploads no data.
 
 ## Features
 

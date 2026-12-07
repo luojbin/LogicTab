@@ -17,7 +17,6 @@ for (const language of ['zh', 'en']) {
   test(`配置提示词保留窗口、群组归属、重复页和完整网址（${language}）`, () => {
     const prompt = buildConfigPrompt(windows, language);
     assert.ok(prompt.includes('LogicTab'));
-    assert.ok(!prompt.includes('TabPilot'));
     const blocks = [...prompt.matchAll(/```json\n([\s\S]*?)\n```/g)];
     assert.deepEqual(JSON.parse(blocks[1][1]), { windows });
     const instructions = prompt.slice(0, prompt.indexOf('```json'));
@@ -32,7 +31,6 @@ for (const language of ['zh', 'en']) {
   test(`基础示例能通过真实配置校验并匹配路径，需求在最后（${language}）`, () => {
     const prompt = buildConfigPrompt(windows, language);
     assert.ok(prompt.includes('LogicTab'));
-    assert.ok(!prompt.includes('TabPilot'));
     const blocks = [...prompt.matchAll(/```json\n([\s\S]*?)\n```/g)];
     assert.equal(blocks.length, 2);
     const example = JSON.parse(blocks[0][1]);
@@ -45,7 +43,6 @@ for (const language of ['zh', 'en']) {
     assert.ok(prompt.includes(titleRuleSyntax(language, true)), '保留精简的双源重命名语法');
     assert.ok(prompt.lastIndexOf(language === 'zh' ? '\n\n我的需求：' : '\n\nMy requirements:') > prompt.lastIndexOf('```'));
     assert.ok(prompt.includes(language === 'zh' ? '导入配置…' : 'Import config…'));
-    assert.ok(prompt.includes('https://github.com/luojbin/tab-pilot/blob/master/docs/schema-reference.md'));
     assert.doesNotMatch(prompt, /追加规则组|替换全部配置|append versus replace|Append rule groups|Replace entire configuration|Organize tabs by rules/);
   });
 

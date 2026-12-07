@@ -10,14 +10,14 @@
 
 | 渠道 | 条目 | 已知状态 |
 |---|---|---|
-| Firefox AMO | [TabPilot](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/) | 已确认 1.2.0 上架 |
-| Microsoft Edge Add-ons | [TabPilot](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn) | 已确认 1.2.0 上架 |
+| Firefox AMO | [安装说明](../README.md#firefox) | 已确认 1.2.0 上架 |
+| Microsoft Edge Add-ons | [安装说明](../README.md#edge) | 已确认 1.2.0 上架 |
 
 2.0.0 尚未登记商店发布结果，不将源码版本或本地构建等同于商店在售版本。
 
 版本定位：本轮改动原计划为 1.3.0，未对外发布。自 1.2.0 发布以来，本次版本积累了较多新功能与行为调整，配置 schema 结构也发生变化，升级为 schemaVersion 2；新版导出的配置不兼容 1.x 插件，因此统一以 2.0.0 交付。正式 schema 1 配置继续支持升级迁移，schemaVersion 保持 2。
 
-品牌定位：自 2.0.0 起，英文名由 TabPilot 更改为 LogicTab，中文名为“罗集”。已发布的 1.2.0 商店条目继续按历史名称 TabPilot 登记；更名不表示 2.0.0 已上架。
+品牌定位：产品英文名为 LogicTab，中文名为“罗集”；2.0.0 尚未登记商店发布结果。Firefox 扩展 ID 和本地存储键统一改为 LogicTab 命名，不提供旧身份、旧键或旧菜单兼容；配置通过旧版导出 JSON、新版导入恢复，保留正式 schema 1 JSON 的格式迁移。
 
 ## 本版交付内容
 

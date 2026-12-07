@@ -50,10 +50,6 @@ export function buildConfigPrompt(windows, language = 'zh') {
     id: 'example-projects', name: en ? 'Projects' : '项目', enabled: true, color: 'blue',
     patterns: ['https://example.com/projects/*'], tabGroup: { ...DEFAULT_TAB_GROUP }
   }] };
-  const referenceUrl = 'https://github.com/luojbin/tab-pilot/blob/master/docs/schema-reference.md';
-  instructions.push(en
-    ? `Optional format reference: ${referenceUrl} (tracks master). Consult it for additional fields if you can browse. If unavailable, use the format above and ask about unspecified fields rather than guessing.`
-    : `可选格式参考：${referenceUrl}（随 master 更新）。如能联网，可查阅更多字段；无法访问时按上述格式生成，未说明的字段先询问，不要猜测。`);
   return instructions.join('\n\n') +
     `\n\n${en ? 'Basic grouping example (format only)' : '基础分组示例（仅说明格式）'}:\n` +
     '```json\n' + JSON.stringify(example, null, 2) + '\n```' +

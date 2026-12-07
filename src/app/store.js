@@ -23,7 +23,7 @@ import { GROUP_COLORS, DEFAULT_COLOR, colorOf } from '../core/group-colors.js';
  * 说明：正式 schema 1 直接迁移至 2；早期开发格式不提供迁移，
  * 与当前编号相同的旧开发数据仍必须通过当前字段校验。
  */
-const CONFIG_KEY = 'tabpilot:config';
+const CONFIG_KEY = 'logictab:config';
 const SCHEMA_VERSION = 2;
 
 const DEFAULT_MIN_TABS = 1;

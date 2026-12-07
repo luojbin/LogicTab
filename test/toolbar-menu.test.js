@@ -21,9 +21,7 @@ test('Firefox 图标选项：安装时创建，点击仅打开设置', async () 
   };
   registerToolbarMenu(api);
   assert.equal(items.size,0);
-  items.set('tabpilot-options', { id: 'tabpilot-options' });
   await installed[0]();
-  assert.equal(items.has('tabpilot-options'), false);
   await installed[0]();
   assert.equal(items.size,1);
   assert.deepEqual(items.get('logictab-options'),{id:'logictab-options',title:'选项',contexts:['action']});

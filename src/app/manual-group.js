@@ -2,7 +2,7 @@ import { tabGroupEnabled } from '../core/tab-group.js';
 import { websitePattern, expandWebsiteInput, consumeAutomaticGrouping } from '../core/manual-group-rule.js';
 import { ruleMatchesUrl } from '../core/rules.js';
 
-const PENDING_KEY = 'tabpilot:manual-group-requests';
+const PENDING_KEY = 'logictab:manual-group-requests';
 
 /** 持久化待确认项，后台休眠或 popup 意外关闭后仍可再次处理。 */
 export function createManualGroupController(api, store, onSaved = async () => {}, options = {}) {

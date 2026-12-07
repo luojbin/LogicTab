@@ -66,7 +66,7 @@ let permissionGranted = true;
 
 const COLOR_LABEL = COLOR_LABEL_SETS[BUILD_COLOR_LABEL_SET] || COLOR_LABEL_SETS.standard;
 
-const SELECTED_KEY = 'tabpilot:selected-rule-id';
+const SELECTED_KEY = 'logictab:selected-rule-id';
 const GLOBAL_ID = '__global__';
 const GLOBAL_TITLE_ID = '__global-title__';
 /** 有未保存修改时禁止导出，提示文案在按钮提示与状态栏共用。 */
@@ -516,7 +516,7 @@ function moveRule(id, delta) {
 
 // ---------------- 右栏：规则组详情 ----------------
 
-const SECTION_KEY = 'tabpilot:sections:v2';
+const SECTION_KEY = 'logictab:sections:v2';
 
 function loadSectionState() {
   try {

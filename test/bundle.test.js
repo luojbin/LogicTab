@@ -34,7 +34,7 @@ for (const [name, config] of Object.entries(TARGETS)) {
     let storedConfig = null;
     const event = name => ({ addListener(fn) { listeners[name] = fn; } });
     const api = {
-      storage: { local: { async get() { return storedConfig ? { 'tabpilot:config': storedConfig } : {}; } }, onChanged: event('storage') },
+      storage: { local: { async get() { return storedConfig ? { 'logictab:config': storedConfig } : {}; } }, onChanged: event('storage') },
       tabs: {
         async query() { return [tab]; },
         async group(options) { groupCalls.push(options); return 42; },

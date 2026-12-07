@@ -1,6 +1,6 @@
 # LogicTab（罗集）配置 JSON 格式参考
 
-自插件 2.0.0 起，TabPilot 更名为 LogicTab（罗集）。更名本身不改变配置格式或存储键；`tabpilot:config` 仍为当前源码使用的存储键。
+LogicTab（罗集）2.0.0 的配置格式为 schemaVersion 2。当前配置存储键改为 `logictab:config`，不读取或自动迁移旧品牌的存储键。旧版本配置需先导出为 JSON，再导入 LogicTab；正式 schema 1 JSON 的格式迁移继续支持。
 
 本文记录正式发布后的配置格式历史及当前开发格式。`schemaVersion` 是配置格式版本，与插件的 `MAJOR.MINOR.PATCH` 版本号相互独立。
 
@@ -16,7 +16,7 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 ## 文件和存储约定
 
 - 文件为 UTF-8 JSON，根节点是对象，不支持注释或尾随逗号。
-- 导入 / 导出文件和 `browser.storage.local` 中 `tabpilot:config` 的值使用同一结构。文件根节点直接是配置，不需要再包一层 `tabpilot:config`。
+- 导入 / 导出文件和 `browser.storage.local` 中 `logictab:config` 的值使用同一结构。文件根节点直接是配置，不需要再包一层 `logictab:config`。
 - `rules` 为分组规则数组，数组顺序就是优先级；规则可以独立决定是否创建原生标签页群组。同一规则的多个匹配路径按“任一命中”处理。
 - `rules: []` 合法，表示没有分组规则；每个已存在的规则必须至少有一条非空匹配路径。
 - 表中的“默认”表示字段缺省时的行为或规范化结果，读取 / 校验并不一定把所有默认值写回 JSON。显式 `null` 不等同于省略字段。

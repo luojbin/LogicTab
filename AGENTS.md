@@ -1,6 +1,6 @@
 # AGENTS.md
 
-本文件给在 LogicTab（罗集，原名 TabPilot）仓库里工作的 AI / 自动化代理使用。DSH 会读取仓库根目录的 `AGENTS.md`，作为本项目的默认工作约定。
+本文件给在 LogicTab（罗集）仓库里工作的 AI / 自动化代理使用。DSH 会读取仓库根目录的 `AGENTS.md`，作为本项目的默认工作约定。
 
 ## 项目速览
 

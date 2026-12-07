@@ -34,7 +34,7 @@ let orderTimer = null;
 const orderingWindows = new Set();
 const watchingGroupWindows = new Set();
 const groupOrderGuard = createGroupOrderGuard(windowId => requestWindowOrder(windowId));
-const GROUP_ORDER_EDITING_KEY = 'tabpilot:group-order-editing';
+const GROUP_ORDER_EDITING_KEY = 'logictab:group-order-editing';
 let savedGroupOrderState = '[]';
 let groupOrderWrites = Promise.resolve();
 const groupOrderReady = Promise.all([

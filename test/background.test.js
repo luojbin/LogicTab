@@ -35,10 +35,10 @@ globalThis.browser = {
   storage: {
     local: {
       async get() {
-        return state.storedConfig ? { 'tabpilot:config': state.storedConfig } : {};
+        return state.storedConfig ? { 'logictab:config': state.storedConfig } : {};
       },
       async set(data) {
-        if (data['tabpilot:config']) state.storedConfig = data['tabpilot:config'];
+        if (data['logictab:config']) state.storedConfig = data['logictab:config'];
       },
       async remove() {
         state.storedConfig = null;
@@ -638,7 +638,7 @@ test('配置变化会通知所有页面刷新标识', async () => {
     { id: 8, windowId: 2, url: 'https://example.com/' }
   ];
 
-  listeners.configChanged[0]({ 'tabpilot:config': { oldValue: null, newValue: {} } }, 'local');
+  listeners.configChanged[0]({ 'logictab:config': { oldValue: null, newValue: {} } }, 'local');
   await new Promise((resolve) => setTimeout(resolve, 0));
 
   assert.equal(state.pageMessages.length, 2);
@@ -1348,7 +1348,7 @@ test('配置刷新通知失败会记录标签编号，不影响其他网页且�
     return original(id, message);
   };
   try {
-    listeners.configChanged[0]({ 'tabpilot:config': { newValue: {} } }, 'local');
+    listeners.configChanged[0]({ 'logictab:config': { newValue: {} } }, 'local');
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.deepEqual(state.pageMessages.map(item => item.tabId), [8]);
     const failed = Logger.recent().filter(item => item.message === '页面标识刷新通知失败');

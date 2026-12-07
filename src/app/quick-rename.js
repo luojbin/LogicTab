@@ -2,7 +2,7 @@ import { addQuickRename, quickRenamePattern, quickRenameContext, hasQuickRenameE
 
 const MENU_ID = 'logictab-quick-rename';
 const PAGE = 'src/ui/popup.html';
-const REQUESTS_KEY = 'tabpilot:quick-rename-requests';
+const REQUESTS_KEY = 'logictab:quick-rename-requests';
 
 /** 右键目标按窗口保存；popup 读取后消费请求，关闭后不影响普通图标动作。 */
 export function registerQuickRename(api, store, onError = () => {}) {
@@ -20,8 +20,6 @@ export function registerQuickRename(api, store, onError = () => {}) {
   if (menus) {
     api.runtime.onInstalled.addListener(async () => {
       try {
-        // 清理更名前的持久化菜单项。
-        await menus.remove('tabpilot-quick-rename').catch(() => {});
         await menus.remove(MENU_ID).catch(() => {});
         menus.create({ id: MENU_ID, title: api.i18n.getMessage('quickRenameMenu'),
           contexts: ['tab'], documentUrlPatterns: ['http://*/*', 'https://*/*'] }, () => {

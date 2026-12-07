@@ -7,7 +7,7 @@
 | 目标浏览器 | Firefox 140+、Chrome / Edge（Chromium 116+）                  |
 | 数据       | 配置保存在本机，不上传                                    |
 
-品牌名称：自 v2.0.0 起由 TabPilot 更名为 LogicTab，中文名为“罗集”；历史 v1.x 发布名称及商店条目记录保留。
+品牌名称：LogicTab，中文名为“罗集”。
 
 版本号遵循 [SemVer 2.0](https://semver.org/lang/zh-CN/) 三段式 `MAJOR.MINOR.PATCH`；插件版本与配置格式版本 `schemaVersion` 相互独立：前者表示功能演进，后者只在配置 JSON 结构发生不兼容变更时递增。
 
@@ -356,7 +356,7 @@ F1–F8 为已发布基线，v1.2.0 已完成三浏览器实测；F9–F16 为�
 - 权限：Firefox 中 host 权限在扩展内申请 / 撤销与 `about:addons` 的权限开关双向同步（已实机验证）；Chromium 将同一权限视为必需权限，扩展内不提供控件，需在扩展详情页的「站点访问权限」里调整。
 - 自动化：当前完整测试通过，包含模块单测和两种浏览器 API 命名空间下的打包冒烟测试。
 - 当前发布基线：已确认 v1.2.0 发布上线，相关功能已在 Firefox / Chrome / Edge 三浏览器实测通过。
-- 发布渠道（登记日期：2026-11-21）：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/) 的 1.2.0 已上架；[Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn) 的 1.2.0 已上架。2.0.0 暂无商店发布记录。
+- 发布渠道：Firefox 和 Edge 的 1.2.0 已上架，2.0.0 暂无商店发布记录；商店地址见 [README 安装说明](../README.md#安装)。
 - 构建、兼容实现、开发检查清单和发布步骤统一维护在 [开发指南](../CONTRIBUTING.md)。
 
 ### 13.4 风险与限制

@@ -2,13 +2,13 @@
 
 > 定稿日期：2026-11-27　|　适用档位：`vivid-light` / `vivid-dark`（增强对比主题）
 > 这份文档记录"建议色板为什么是这些值、用什么方法验证"，是 BUG-07 主题风格方案的核心设计依据。
-> 可视化对照：[色块对照](tabpilot-group-colors.html)、[色度平面与 WCAG 面板](edge-colors-chromaticity.html)。
+> 可视化对照：[色块对照](group-colors.html)、[色度平面与 WCAG 面板](edge-colors-chromaticity.html)。
 
 ---
 
 ## 一、问题与目标
 
-早期 TabPilot 的页内标识颜色来自 `store.js` 中的固定色板，现作为“经典”保留。当前由 `src/core/color-themes.js` 统一维护九套内置色板，并支持自定义主题；组名标识的数据字段仍为 `banner`。页内色板与浏览器原生分组色没有运行时关联。三个事实决定了"精确对齐原生"做不到：
+早期的页内标识颜色来自 `store.js` 中的固定色板，现作为“经典”保留。当前由 `src/core/color-themes.js` 统一维护九套内置色板，并支持自定义主题；组名标识的数据字段仍为 `banner`。页内色板与浏览器原生分组色没有运行时关联。三个事实决定了"精确对齐原生"做不到：
 
 1. `chrome.tabGroups` 只返回颜色**枚举名**，不暴露实际 RGB。
 2. Chromium 的分组色是 `ui::ColorId` 语义 token，由浏览器内部 color pipeline 按明暗模式动态解析，扩展读不到。
@@ -87,7 +87,7 @@ Edge 把 9 个色的明度压进 **L\*43–50 这条窄带**，人眼只剩色�
 | Edge 浅 / 深 | 10.3 / 10.6 | 4 / 5 |
 | Chrome 浅 / 深 | 14.6 / 13.9 | 2 / 5 |
 | Firefox 浅 / 深 | 10.3 / 11.9 | 3 / 5 |
-| 经典色板（原 TabPilot 实现） | 19.2 | 1 |
+| 经典色板（原实现） | 19.2 | 1 |
 | **建议浅（vivid-light）** | **22.8** | **0** |
 | **建议深（vivid-dark）** | **21.2** | **0** |
 
