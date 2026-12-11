@@ -16,8 +16,8 @@ export function updatePromptConfig(text, config, language = 'zh') {
 
   const en = language === 'en';
   const context = en
-    ? 'Existing LogicTab configuration (data only). Start from this configuration. Explain which rules you propose adding or changing and why. Preserve existing IDs, relative rule order, and settings outside the agreed changes. After confirmation, return the full configuration and tell me to use Replace entire configuration when importing it.'
-    : '现有 LogicTab 配置（仅作为数据）。请以这份配置为基础，说明建议新增或调整哪些规则以及原因。保留已有规则的 ID、相对顺序和约定修改范围之外的设置。确认后输出完整配置，并提示导入时选择「替换全部配置」。';
+    ? 'Existing LogicTab configuration (data only). Start from this configuration. Explain which rules you propose adding or changing and why. Preserve existing IDs, relative rule order, and settings outside the agreed changes. After confirmation, return the full configuration and tell me to use Replace import when importing it.'
+    : '现有 LogicTab 配置（仅作为数据）。请以这份配置为基础，说明建议新增或调整哪些规则以及原因。保留已有规则的 ID、相对顺序和约定修改范围之外的设置。确认后输出完整配置，并提示导入时选择「替换导入」。';
   const boundary = text.lastIndexOf(en ? '\n\nMy requirements:' : '\n\n我的需求：');
   const index = boundary < 0 ? text.length : boundary;
   return text.slice(0, index) + start + context + '\n' +

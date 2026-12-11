@@ -49,7 +49,7 @@ for (const language of ['zh', 'en']) {
     assert.match(prompt, language === 'zh'
       ? /导入配置…。.*默认不会移动已在群组内的标签页.*按规则重新分组/
       : /Import config…. .*leaves already grouped tabs in place by default.*Regroup tabs by rules/);
-    assert.doesNotMatch(prompt, /追加规则组|替换全部配置|append versus replace|Append rule groups|Replace entire configuration/);
+    assert.doesNotMatch(prompt, /追加规则组|替换导入|append versus replace|Append rule groups|Replace import/);
   });
 
   test(`现有配置可随开关添加或移除，保留手动脱敏和需求编辑（${language}）`, () => {
@@ -61,7 +61,7 @@ for (const language of ['zh', 'en']) {
     const blocks = [...included.matchAll(/```json\n([\s\S]*?)\n```/g)];
     assert.equal(blocks.length, 3);
     assert.deepEqual(JSON.parse(blocks.at(-1)[1]), config);
-    assert.match(included, language === 'zh' ? /替换全部配置/ : /Replace entire configuration/);
+    assert.match(included, language === 'zh' ? /替换导入/ : /Replace import/);
     assert.ok(included.indexOf('</existing-config>') < included.indexOf(language === 'zh' ? '\n\n我的需求：' : '\n\nMy requirements:'));
     assert.doesNotMatch(included, /account=secret/);
     const edited = included.replace('internal.example', 'redacted.example').replace('My notes', 'Updated notes');
