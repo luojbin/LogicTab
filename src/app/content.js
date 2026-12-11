@@ -351,8 +351,9 @@ browser.runtime.onMessage.addListener((message, sender, respond) => {
     return;
   }
   if (message?.type === 'logictab:title-context') {
-    respond({ url: location.href, title: titleState.applied !== null && document.title === titleState.applied
-      ? titleState.input : document.title });
+    const currentTitle = document.title;
+    respond({ url: location.href, currentTitle, title: titleState.applied !== null && currentTitle === titleState.applied
+      ? titleState.input : currentTitle });
     return;
   }
   if (message && message.type === MESSAGE_REFRESH) refresh(message.reason !== 'navigation');

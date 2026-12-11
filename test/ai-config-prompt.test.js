@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildConfigPrompt, updatePromptPreference } from '../src/core/ai-config-prompt.js';
+import { buildConfigPrompt, updatePromptConfig } from '../src/core/ai-config-prompt.js';
 import { GROUP_COLORS } from '../src/core/group-colors.js';
 import { titleRuleSyntax } from '../src/core/ai-title-rules.js';
 import { validateConfig } from '../src/app/store.js';
 import { match } from '../src/core/rules.js';
 import { normalizeTabGroup } from '../src/core/tab-group.js';
 
-const tab = { title: 'Project "A"', url: 'https://example.org/?account=secret#project', groupId: 7 };
+const tab = { title: 'Project "A"', originalTitle: 'A - Project Portal', url: 'https://example.org/?account=secret#project', groupId: 7 };
 const windows = [
   { windowId: 1, groups: [{ id: 7, title: 'Work', color: 'blue' }], tabs: [tab, { ...tab }] },
   { windowId: 2, groups: [], tabs: [{ ...tab, groupId: null }] }
@@ -25,7 +25,10 @@ for (const language of ['zh', 'en']) {
       assert.ok(instructions.includes(field), field);
     }
     assert.ok(instructions.includes(GROUP_COLORS.join(', ')));
-    assert.doesNotMatch(instructions, /配色偏好|标识偏好|Color preference|Marker preference/);
+    assert.deepEqual(instructions.match(/^### [1-4]\. .+$/gm), language === 'zh'
+      ? ['### 1. 规则组基本配置与 URL 匹配模式', '### 2. 标签组配置', '### 3. 页内标识配置', '### 4. 重命名规则']
+      : ['### 1. Rule group basics and URL patterns', '### 2. Browser tab groups', '### 3. In-page markers', '### 4. Tab renaming']);
+    assert.doesNotMatch(prompt, /<existing-config>/);
   });
 
   test(`基础示例能通过真实配置校验并匹配路径，需求在最后（${language}）`, () => {
@@ -43,21 +46,26 @@ for (const language of ['zh', 'en']) {
     assert.ok(prompt.includes(titleRuleSyntax(language, true)), '保留精简的双源重命名语法');
     assert.ok(prompt.lastIndexOf(language === 'zh' ? '\n\n我的需求：' : '\n\nMy requirements:') > prompt.lastIndexOf('```'));
     assert.ok(prompt.includes(language === 'zh' ? '导入配置…' : 'Import config…'));
-    assert.doesNotMatch(prompt, /追加规则组|替换全部配置|append versus replace|Append rule groups|Replace entire configuration|Organize tabs by rules/);
+    assert.match(prompt, language === 'zh'
+      ? /导入配置…。.*默认不会移动已在群组内的标签页.*按规则重新分组/
+      : /Import config…. .*leaves already grouped tabs in place by default.*Regroup tabs by rules/);
+    assert.doesNotMatch(prompt, /追加规则组|替换全部配置|append versus replace|Append rule groups|Replace entire configuration/);
   });
 
-  test(`配色和高亮可独立切换，保留手动脱敏后的内容（${language}）`, () => {
+  test(`现有配置可随开关添加或移除，保留手动脱敏和需求编辑（${language}）`, () => {
     const base = buildConfigPrompt(windows, language).replaceAll('?account=secret', '') + '\n\nMy notes';
-    const toggle = (text, preference, checked) => updatePromptPreference(text, preference, checked, language);
-    const color = toggle(base, 'contrast', true);
-    const both = toggle(color, 'marker', true);
-    assert.match(color, language === 'zh' ? /生产用 orange、测试用 blue/ : /orange for production and blue for test/);
-    assert.match(both, /border\.sides.+nameplate\.positions/);
-    assert.equal(toggle(both, 'marker', true), both);
-    assert.equal(toggle(both, 'marker', false), color);
-    const marker = toggle(both, 'contrast', false);
-    assert.equal(marker, toggle(base, 'marker', true));
-    assert.doesNotMatch(marker, /account=secret|配色偏好|Color preference/);
-    assert.equal(toggle(marker, 'marker', false), base);
+    const config = { schemaVersion: 2, groupsFirst: false, rules: [{
+      id: 'saved-work', name: 'Work', patterns: ['https://internal.example/*']
+    }] };
+    const included = updatePromptConfig(base, config, language);
+    const blocks = [...included.matchAll(/```json\n([\s\S]*?)\n```/g)];
+    assert.equal(blocks.length, 3);
+    assert.deepEqual(JSON.parse(blocks.at(-1)[1]), config);
+    assert.match(included, language === 'zh' ? /替换全部配置/ : /Replace entire configuration/);
+    assert.ok(included.indexOf('</existing-config>') < included.indexOf(language === 'zh' ? '\n\n我的需求：' : '\n\nMy requirements:'));
+    assert.doesNotMatch(included, /account=secret/);
+    const edited = included.replace('internal.example', 'redacted.example').replace('My notes', 'Updated notes');
+    assert.equal(updatePromptConfig(edited, config, language), edited);
+    assert.equal(updatePromptConfig(edited, null, language), base.replace('My notes', 'Updated notes'));
   });
 }

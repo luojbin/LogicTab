@@ -281,6 +281,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     let titleContext;
     message({ type: 'logictab:title-context' }, {}, value => { titleContext = value; });
     assert.equal(titleContext.title, 'App', '快捷入口可读取改写前的原标题');
+    assert.equal(titleContext.currentTitle, 'b', 'AI 配置提示词也可读取改写后的标题');
     assert.equal(titleContext.url, location.href);
     assert.equal(document.title, 'b', '读取原标题不会改变页面标题');
     assert.equal(color(), 'blue');
