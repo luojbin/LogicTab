@@ -78,9 +78,11 @@ function rulePatterns(rule) {
 /** 返回命中的那条路径，未命中返回 null（用于日志展示是哪条路径命中的）。 */
 function matchedPatternOf(rule, url) {
   if (typeof url !== 'string' || url === '') return null;
+  // HTTP(S) 书签等来源可能带 userinfo。匹配实际主机，保留端口和路径原样。
+  const matchUrl = url.replace(/^(https?:\/\/)[^/?#\\]*@/i, '$1');
   for (const pattern of rulePatterns(rule)) {
     try {
-      if (globToRegExp(pattern).test(url)) return pattern;
+      if (globToRegExp(pattern).test(matchUrl)) return pattern;
     } catch (err) {
       // 非法模式只让这一条失效，不影响同规则的其他路径
     }
@@ -237,7 +239,7 @@ function explain(tab, rules, context) {
   for (const rule of activeRules) {
     const pattern = matchedPatternOf(rule, url);
     if (pattern === null) {
-      steps.push({ ruleId: rule.id, urlMatched: false, hit: false });
+      steps.push({ ruleId: rule.id, ruleName: rule.name, urlMatched: false, hit: false });
       continue;
     }
 
@@ -251,6 +253,7 @@ function explain(tab, rules, context) {
 
     steps.push({
       ruleId: rule.id,
+      ruleName: rule.name,
       urlMatched: true,
       pattern,
       count,

@@ -36,7 +36,7 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 | `enabled` | boolean | 否 | `true`；`false` 时该规则不参与匹配 |
 | `color` | string | 否 | `grey`，可选值见下文 |
 | `note` | string | 否 | 空字符串，仅作为备注 |
-| `highlight` | object | 否 | 页面内标识，缺省关闭，详见下文 |
+| `marker` | object | 否 | 页面内标识，缺省关闭，详见下文 |
 | `titleRule` | object | 否 | 标签页重命名，缺省关闭；两个版本的内部结构不同 |
 
 颜色枚举：`grey`、`blue`、`red`、`yellow`、`green`、`pink`、`purple`、`cyan`、`orange`。
@@ -58,7 +58,7 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 
 当前匹配引擎将末尾路径 `/*` 解释为“路径本身或下级路径”：`https://example.com/foo/*` 同时匹配 `/foo`、`/foo/`、`/foo/bar`、`/foo?x=1` 和 `/foo#section`，但不匹配 `/foobar`。该处理也适用于已有配置，无需改写规则或升级 schema；非末尾 `/*` 及查询参数、片段中的斜杠保持原有字面量 / 通配语义。
 
-### 页面内标识 `highlight`
+### 页面内标识 `marker`
 
 | 字段 | 类型 | 默认 / 约束 |
 |---|---|---|
@@ -67,15 +67,15 @@ schema 2 在对外发布前统一定为本文的当前格式；开发期曾使�
 | `border.sides` | string[] | `top`、`right`、`bottom`、`left` 的子集 |
 | `border.width` | integer | 默认 `4`，范围 1–24，单位 px |
 | `border.opacity` | integer | 默认 `100`，范围 0–100 |
-| `banner` | object | 分组名标识配置 |
-| `banner.positions` | string[] | `top`、`right`、`bottom`、`left`、`topLeft`、`topRight`、`bottomRight`、`bottomLeft` 的子集 |
-| `banner.size` | integer | 默认 `28`，范围 8–160，单位 px |
-| `banner.fontSize` | integer | 默认 `14`，范围 8–32，单位 px |
-| `banner.opacity` | integer | 默认 `60`，范围 0–100 |
+| `nameplate` | object | 分组名标识配置 |
+| `nameplate.positions` | string[] | `top`、`right`、`bottom`、`left`、`topLeft`、`topRight`、`bottomRight`、`bottomLeft` 的子集 |
+| `nameplate.size` | integer | 默认 `28`，范围 8–160，单位 px |
+| `nameplate.fontSize` | integer | 默认 `14`，范围 8–32，单位 px |
+| `nameplate.opacity` | integer | 默认 `60`，范围 0–100 |
 
-以上字段均可省略。整个 `highlight` 省略时，规范化结果为关闭状态、四边边框和左上角 banner 的默认参数。若显式提供 `highlight` 对象，其内部缺省的 `border.sides` / `banner.positions` 会按空数组处理；因此开启标识时应显式填写需要显示的位置。
+以上字段均可省略。整个 `marker` 省略时，规范化结果为关闭状态、四边边框和左上角组名标识的默认参数。若显式提供 `marker` 对象，其内部缺省的 `border.sides` / `nameplate.positions` 会按空数组处理；因此开启标识时应显式填写需要显示的位置。
 
-当前校验会检查位置数组的元素类型，渲染规范化时过滤未知位置并去重；不要把未知位置当作受支持取值。建议分别填写边框和 banner 的 `opacity`，不要使用早期开发写法 `highlight.opacity`。
+当前校验会检查位置数组的元素类型，渲染规范化时过滤未知位置并去重。边框和组名标识的透明度分别由 `border.opacity` 和 `nameplate.opacity` 控制。
 
 ## schemaVersion 2：当前格式
 
@@ -136,7 +136,7 @@ schema 2 的其他图标行为：
 
 ### 全局重命名 `globalTitleRule`
 
-可选字段，仍属于尚未发布的 schema 2，无需迁移已有 schema 2 配置。复用 `titleRule` 的 `enabled`、`rules`、`testCases` 及双来源捕获模板。全局规则按顺序先匹配，未命中时回退至当前规则组内重命名；没有规则组归属的页面也可使用全局规则，不影响高亮或浏览器群组行为。
+可选字段，仍属于尚未发布的 schema 2，无需迁移已有 schema 2 配置。复用 `titleRule` 的 `enabled`、`rules`、`testCases` 及双来源捕获模板。全局规则按顺序先匹配，未命中时回退至当前规则组内重命名；没有规则组归属的页面也可使用全局规则，不影响页内标识或浏览器群组行为。
 
 快捷入口生成 `titlePattern: ''`，将当前完整 URL 转义为精确匹配的 `urlPattern`，目标标题中的 `$` 转义为 `$$`。选择忽略查询参数时，URL 条件使用 `(?:\?[^#]*)?`，保留路径及 hash，不保存额外的忽略参数字段。新规则置于最前；快捷入口识别当前页面的精确 URL 或允许查询参数变化的规则，确认后更新原项，切换参数选项不会留下旧项。重置仅删除对应快捷规则，不修改通用手写全局正则。描述自动使用“全局标题 | <目标标题>”（英文为“Global title | <目标标题>”），不记录是否忽略查询参数；生成后不随语言切换改写。后续允许在设置页修改为任意双源规则。
 
@@ -236,10 +236,10 @@ schema 2 的其他图标行为：
       "tabGroup": { "enabled": true, "minTabs": 1, "strictMode": false },
       "note": "从 URL 提取工单号",
       "patterns": ["https://example.com/*"],
-      "highlight": {
+      "marker": {
         "enabled": true,
         "border": { "sides": ["top"], "width": 4, "opacity": 100 },
-        "banner": { "positions": ["topLeft"], "size": 28, "fontSize": 14, "opacity": 60 }
+        "nameplate": { "positions": ["topLeft"], "size": 28, "fontSize": 14, "opacity": 60 }
       },
       "titleRule": {
         "enabled": true,
@@ -380,6 +380,7 @@ schema 1 的群组参数直接放在 `rules[]` 上，没有 `tabGroup` 对象：
 | 旧字段 / 内容 | 处理 |
 |---|---|
 | `schemaVersion: 1` | 改为 `2` |
+| `rules[].highlight` / `highlight.banner` | 分别迁移到 `rules[].marker` / `marker.nameplate`，保留边框与组名标识设置 |
 | `titleRule.rules[].pattern` | 原样移至 `titlePattern`，统一视为全标题匹配；`urlPattern` 固定为空，不从混合字段回退 |
 | 旧 `replacement` | 将有效数字捕获转换为 `${title.N}`，命名捕获转换为 `${title.name}`，`$&` 转为 `${title.0}`；旧匹配前 / 后文本引用按全匹配化为空，原有字面量保护后保留 |
 | `titleRule.testText` | 按行拆分、trim、跳过空行，转为 `testCases: [{ "title": "...", "url": "" }]`；移除旧字段 |
@@ -401,7 +402,7 @@ schema 1 的群组参数直接放在 `rules[]` 上，没有 `tabGroup` 对象：
 - 替换导入：迁移后校验整份配置，要求分组名称 / id 唯一；通过确认后替换并同步。非法文件不替换当前配置。
 - 追加导入：仅读取 `schemaVersion` 和 `rules`，忽略所有全局设置；迁移并校验规则后追加到当前列表，名称冲突使用 `-导入`、`-导入-2` 等后缀，id 冲突重新生成。
 - 当前只支持正式 schema 1 直接迁移至本文定义的 schema 2，以及当前 schema 2 的直接读取；不提供开发期中间格式或临时编号 3 的兼容迁移，未知版本拒绝。非法本地配置回退内置默认值并返回错误信息，原存储不会因此自动改写。
-- 本轮开发期若保存过使用 `tabGroup` 的临时 schema 3 备份，其字段与当前格式一致，可将文件根部的 `schemaVersion` 改为 `2` 后导入；不适用于更早的平铺字段中间格式。插件本身不自动迁移临时 schema 3。
+- 开发期备份须手动调整为本文列出的 schema 2 结构后再导入。页内标识使用 `marker.border` 和 `marker.nameplate`。
 - 不提供 schema 2 → 1 的降级转换。旧插件会拒绝 schema 2，回退版本前应保留 schema 1 备份。
 - 当前校验不是“拒绝所有未知字段”的严格 JSON Schema 校验；部分额外字段可能保留，配置页保存时也可能被丢弃。手工生成文件请只依赖本文列出的字段。
 
@@ -412,6 +413,6 @@ schema 1 的群组参数直接放在 `rules[]` 上，没有 `tabGroup` 对象：
 - 迁移：[src/core/config-migration.js](../src/core/config-migration.js)。
 - 通配匹配：[src/core/rules.js](../src/core/rules.js)。
 - 标题编译和模板：[src/core/title-rule.js](../src/core/title-rule.js)。
-- 标识默认值：[src/core/highlight.js](../src/core/highlight.js)。
+- 标识默认值：[src/core/marker.js](../src/core/marker.js)。
 
 后续正式发布时保留历史版本章节；新增格式单独增加章节，并更新版本状态、迁移关系和示例。

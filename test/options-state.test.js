@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as Store from '../src/app/store.js';
-import * as Highlight from '../src/core/highlight.js';
+import * as Marker from '../src/core/marker.js';
 import * as TitleRule from '../src/core/title-rule.js';
 import { normalizeTabGroup } from '../src/core/tab-group.js';
 import { customTheme } from '../src/core/color-themes.js';
@@ -11,7 +11,7 @@ import { customTheme } from '../src/core/color-themes.js';
 const source = fs.readFileSync(new URL('../src/ui/options.js', import.meta.url), 'utf8');
 const section = (start, end) => source.slice(source.indexOf(start), source.indexOf(end));
 function setup(extra = {}) {
-  const context = vm.createContext({ Store, Highlight, TitleRule, normalizeTabGroup, t: text => text,
+  const context = vm.createContext({ Store, Marker, TitleRule, normalizeTabGroup, t: text => text,
     state: { rules: [] }, savedSnapshot: '', busy: false,
     els: { addRule: {}, save: {}, reload: {} }, syncExportState() {}, ...extra });
   vm.runInContext(section('function snapshot()', 'function selectedRule()'), context);
@@ -55,7 +55,7 @@ test('放弃修改重新读取稀疏配置后，渲染和切换规则组不产�
   context.renderDetail = () => {
     const rule = context.state.rules.find(rule => rule.id === context.state.selectedId);
     rule.tabGroup = normalizeTabGroup(rule);
-    rule.highlight = Highlight.normalizeHighlight(rule);
+    rule.marker = Marker.normalizeMarker(rule);
     rule.titleRule = TitleRule.normalizeTitleRule(rule);
   };
   vm.runInContext(section('async function load()', 'async function reset()'), context);
@@ -70,7 +70,7 @@ test('放弃修改重新读取稀疏配置后，渲染和切换规则组不产�
   context.renderDetail();
   context.syncDirtyState();
   assert.equal(context.els.save.disabled, true);
-  assert.equal(config.rules[0].highlight, undefined, '不改变读取的原始配置');
+  assert.equal(config.rules[0].marker, undefined, '不改变读取的原始配置');
 });
 
 test('外部快捷规则更新：无编辑时重读，有编辑时保留草稿并阻止覆盖保存', async () => {

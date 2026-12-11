@@ -65,6 +65,17 @@ export function migrateConfig(raw) {
     delete rule.minTabs;
     delete rule.collapsed;
     delete rule.strictMode;
+    if (Object.hasOwn(rule, 'highlight')) {
+      const legacyMarker = rule.highlight;
+      if (legacyMarker && typeof legacyMarker === 'object' && !Array.isArray(legacyMarker)) {
+        const { banner, ...marker } = legacyMarker;
+        if (Object.hasOwn(legacyMarker, 'banner')) marker.nameplate = banner;
+        rule.marker = marker;
+      } else {
+        rule.marker = legacyMarker; // 交给校验报告非法结构。
+      }
+      delete rule.highlight;
+    }
     const spec = rule?.titleRule;
     if (!spec || typeof spec !== 'object' || Array.isArray(spec)) continue;
     if (Array.isArray(spec.rules)) {

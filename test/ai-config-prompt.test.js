@@ -21,11 +21,11 @@ for (const language of ['zh', 'en']) {
     assert.deepEqual(JSON.parse(blocks[1][1]), { windows });
     const instructions = prompt.slice(0, prompt.indexOf('```json'));
     assert.match(instructions, language === 'zh' ? /等我确认方案后再输出 JSON/ : /confirm the plan before producing JSON/);
-    for (const field of ['schemaVersion', 'rules', 'id', 'name', 'patterns', 'tabGroup', 'note', 'highlight', 'titleRule']) {
+    for (const field of ['schemaVersion', 'rules', 'id', 'name', 'patterns', 'tabGroup', 'note', 'marker', 'titleRule']) {
       assert.ok(instructions.includes(field), field);
     }
     assert.ok(instructions.includes(GROUP_COLORS.join(', ')));
-    assert.doesNotMatch(instructions, /配色偏好|高亮偏好|Color preference|Highlight preference/);
+    assert.doesNotMatch(instructions, /配色偏好|标识偏好|Color preference|Marker preference/);
   });
 
   test(`基础示例能通过真实配置校验并匹配路径，需求在最后（${language}）`, () => {
@@ -50,14 +50,14 @@ for (const language of ['zh', 'en']) {
     const base = buildConfigPrompt(windows, language).replaceAll('?account=secret', '') + '\n\nMy notes';
     const toggle = (text, preference, checked) => updatePromptPreference(text, preference, checked, language);
     const color = toggle(base, 'contrast', true);
-    const both = toggle(color, 'highlight', true);
+    const both = toggle(color, 'marker', true);
     assert.match(color, language === 'zh' ? /生产用 orange、测试用 blue/ : /orange for production and blue for test/);
-    assert.match(both, /border\.sides.+banner\.positions/);
-    assert.equal(toggle(both, 'highlight', true), both);
-    assert.equal(toggle(both, 'highlight', false), color);
-    const highlight = toggle(both, 'contrast', false);
-    assert.equal(highlight, toggle(base, 'highlight', true));
-    assert.doesNotMatch(highlight, /account=secret|配色偏好|Color preference/);
-    assert.equal(toggle(highlight, 'highlight', false), base);
+    assert.match(both, /border\.sides.+nameplate\.positions/);
+    assert.equal(toggle(both, 'marker', true), both);
+    assert.equal(toggle(both, 'marker', false), color);
+    const marker = toggle(both, 'contrast', false);
+    assert.equal(marker, toggle(base, 'marker', true));
+    assert.doesNotMatch(marker, /account=secret|配色偏好|Color preference/);
+    assert.equal(toggle(marker, 'marker', false), base);
   });
 }

@@ -23,7 +23,7 @@ npm run lint
 src/
   core/
     rules.js           URL 匹配、优先级、阈值与 explain（纯函数）
-    highlight.js       标识规格、颜色与布局计算（纯函数）
+    marker.js       标识规格、颜色与布局计算（纯函数）
     config-migration.js schema 1 → 2 的无副作用迁移
     title-rule.js      标题正则编译、替换与批量测试（纯函数）
     manual-group-rule.js 网站默认模式、输入扩写与自动归组标记
@@ -41,7 +41,7 @@ src/
     tab-order.js       固定标签后整组前移
     toolbar-menu.js    Firefox 图标右键选项入口
     background.js      后台入口：事件、防抖、规则编排、消息和同步
-    content.js         网页入口：边框、banner、标题改写与监听
+    content.js         网页入口：边框、组名标识、标题改写与监听
   ui/
     options.html       配置页结构与样式
     options.js         配置页入口：编辑、预览、追加/替换导入、保存、窗口生成规则
@@ -149,10 +149,10 @@ npm run build:edge     # 仅 Edge
       "tabGroup": { "enabled": true, "minTabs": 3, "strictMode": false },
       "note": "代码托管：攒够 3 个再归组",
       "patterns": ["*://*.github.com/*", "*://gitlab.com/*"],
-      "highlight": {
+      "marker": {
         "enabled": true,
         "border": { "sides": ["top", "bottom"], "width": 6, "opacity": 100 },
-        "banner": { "positions": ["topRight"], "size": 34, "fontSize": 15, "opacity": 60 }
+        "nameplate": { "positions": ["topRight"], "size": 34, "fontSize": 15, "opacity": 60 }
       },
       "titleRule": {
         "enabled": true,
@@ -170,7 +170,7 @@ npm run build:edge     # 仅 Edge
 
 正式 schema 1 在读取及两种导入时直接迁移至 2；旧规则的 minTabs / strictMode 移入 tabGroup，collapsed 忽略并清理，默认 enabled 为 true。schema 1 还会先迁移旧标题字段至双来源结构。旧 globalEnabled 忽略并移除，过渡全局严格模式补齐缺省的规则值。追加导入忽略全局设置；新导出使用 schema 2，不保证能导入旧插件。schema 2 以本节和当前源码为准。
 
-字段含义、取值范围和校验规则见 [PRD 数据模型](docs/PRD.md#5-数据模型)；校验入口是 `src/app/store.js` 的 `validateConfig`。`schemaVersion` 只在配置结构不兼容变更时递增，与插件版本号解耦；`highlight` / `titleRule` 缺省时由配置页按默认值补齐。
+字段含义、取值范围和校验规则见 [PRD 数据模型](docs/PRD.md#5-数据模型)；校验入口是 `src/app/store.js` 的 `validateConfig`。`schemaVersion` 只在配置结构不兼容变更时递增，与插件版本号解耦；`marker` / `titleRule` 缺省时由配置页按默认值补齐。
 
 ## 测试与本地验证
 
@@ -180,7 +180,7 @@ npm run build:edge     # 仅 Edge
 |---|---|
 | `rules.test.js` | URL、优先级、阈值、窗口隔离、路径补全 |
 | `store.test.js` | 配置校验、默认值、导入导出数据 |
-| `highlight.test.js` | 标识规格、边界和布局计算 |
+| `marker.test.js` | 标识规格、边界和布局计算 |
 | `validation-errors.test.js` | 结构化错误定位、旧路径回退、重名关联及实际设置页高亮回归 |
 | `title-rule.test.js` | 双条件、双来源捕获组、旧模板迁移转换、非法正则、结构化测试 |
 | `background.test.js` | 浏览器 mock 下的事件、同步、消息与配置处理 |
@@ -197,7 +197,7 @@ npm run build:edge     # 仅 Edge
 受限环境可在单进程执行不依赖浏览器全局桩的测试子集：
 
 ```bash
-node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.js test/highlight.test.js test/i18n.test.js test/reorder-rules.test.js test/rules-from-groups.test.js test/rules.test.js test/store.test.js test/strict-mode.test.js test/title-rule.test.js test/toolbar-feedback.test.js test/toolbar-menu.test.js test/validation-errors.test.js
+node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.js test/marker.test.js test/i18n.test.js test/reorder-rules.test.js test/rules-from-groups.test.js test/rules.test.js test/store.test.js test/strict-mode.test.js test/title-rule.test.js test/toolbar-feedback.test.js test/toolbar-menu.test.js test/validation-errors.test.js
 ```
 
 `background`、`manual-group`、`popup`、`tab-order` 测试文件依赖各自的全局 API 桩，应使用 npm test 的独立进程，不要与上述文件在单进程混跑；bundle 测试另需 esbuild 子进程。部分逻辑测试通过不等于完整发布验证。
@@ -255,7 +255,7 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
   console.table(config.rules.map(r => ({
     id: r.id, enabled: r.enabled, name: r.name,
     patterns: r.patterns.join(' | '), tabGroup: r.tabGroup,
-    highlight: r.highlight?.enabled ?? false,
+    marker: r.marker?.enabled ?? false,
     titleRule: r.titleRule?.enabled ?? false
   })));
   const tabs = await api.tabs.query({});

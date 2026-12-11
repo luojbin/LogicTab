@@ -87,7 +87,7 @@ for (const [name, config] of Object.entries(TARGETS)) {
     assert.deepEqual(marks, ['loaded', 'off']);
     assert.equal(typeof listeners.contentMessage, 'function');
     assert.equal(background.LogicTabRules, undefined);
-    assert.equal(content.LogicTabHighlight, undefined);
+    assert.equal(content.LogicTabMarker, undefined);
   });
 }
 
@@ -182,11 +182,11 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
       d: { ruleId: 'd', name: 'D', colorHex: 'purple', titleRule: { enabled: true,
         rules: [{ titlePattern: 'App', replacement: 'D' }] } }
     };
-    for (const style of Object.values(styles)) style.highlight = {
-      enabled: true, border: { sides: ['top'], width: 4, opacity: 100 }, banner: { positions: [] }
+    for (const style of Object.values(styles)) style.marker = {
+      enabled: true, border: { sides: ['top'], width: 4, opacity: 100 }, nameplate: { positions: [] }
     };
     const queries = [], events = {}, intervals = [];
-    let message, observer, highlightMutation;
+    let message, observer, markerMutation;
     const lookup = ({ type, url }) => type === 'page-style' ? styles[new URL(url).pathname.slice(1)] || null : null;
     let responder = lookup;
     const context = vm.createContext({
@@ -198,7 +198,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
         constructor(fn) { this.callback = fn; }
         observe(target) {
           if (target === document.head) observer = this.callback;
-          else highlightMutation = this.callback;
+          else markerMutation = this.callback;
         }
         disconnect() {}
       },
@@ -252,16 +252,16 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     const beforeRemoval = queries.length;
     document.body.removeChild(originalRoot);
     originalRoot.isConnected = false;
-    highlightMutation();
+    markerMutation();
     assert.equal(color(), 'red', 'DOM 监听即时恢复被移除的标识');
     assert.equal(queries.length, beforeRemoval, '同 URL 恢复复用样式，不请求后台');
     const oldBodyRoot = document.body.children[0];
     oldBodyRoot.isConnected = false;
     document.body = element();
-    highlightMutation();
+    markerMutation();
     assert.equal(color(), 'red', '替换整个 body 后恢复标识');
     const restoredRoot = document.body.children[0];
-    highlightMutation();
+    markerMutation();
     assert.equal(document.body.children[0], restoredRoot, '自身 DOM 变更不会导致循环重建');
     const removedRoot = document.body.children[0];
     document.body.removeChild(removedRoot);
@@ -289,7 +289,7 @@ for (const [namespace, target] of [['browser', 'firefox140'], ['chrome', 'chrome
     assert.equal(color(), 'green');
     location.href = 'https://host/off'; intervals[0](); await tick();
     assert.equal(document.body.children.length, 0);
-    highlightMutation();
+    markerMutation();
     assert.equal(document.body.children.length, 0, '退出规则后不恢复旧标识');
     location.href = 'https://host/b';
     const initial = queries.length;

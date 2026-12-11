@@ -18,7 +18,7 @@ import { appendRules } from '../core/append-rules.js';
 import { copyRule } from '../core/copy-rule.js';
 import * as Store from '../app/store.js';
 import * as Rules from '../core/rules.js';
-import * as Highlight from '../core/highlight.js';
+import * as Marker from '../core/marker.js';
 import * as TitleRule from '../core/title-rule.js';
 import {
   applyI18n,
@@ -1017,10 +1017,10 @@ function futureRow(label) {
 
 // ---------------- 页面内标识 ----------------
 
-/** 把规则上的 highlight 规范化后写回，保证 UI 与存储结构一致。 */
-function ensureHighlight(rule) {
-  rule.highlight = Highlight.normalizeHighlight(rule);
-  return rule.highlight;
+/** 把规则上的 marker 规范化后写回，保证 UI 与存储结构一致。 */
+function ensureMarker(rule) {
+  rule.marker = Marker.normalizeMarker(rule);
+  return rule.marker;
 }
 
 function checkOption(text, checked, onChange) {
@@ -1059,9 +1059,9 @@ function toggleInList(list, value, checked) {
 
 /**
  * 配置页里的效果预览：只做示意，不按真实尺寸渲染。
- * 边框固定画成细条，banner 固定画成一小段横线/竖线/斜线，颜色与透明度跟随配置。
+ * 边框固定画成细条，nameplate 固定画成一小段横线/竖线/斜线，颜色与透明度跟随配置。
  */
-function createHighlightPreview(rule) {
+function createMarkerPreview(rule) {
   const box = document.createElement('div');
   box.className = 'preview-box';
 
@@ -1088,16 +1088,16 @@ function createHighlightPreview(rule) {
   empty.textContent = '标识已关闭';
   box.appendChild(empty);
 
-  // 示意图固定尺寸，不跟随配置里的 px 值；banner 用 XXX 占位
+  // 示意图固定尺寸，不跟随配置里的 px 值；nameplate 用 XXX 占位
   const schematicBorder = 4;
-  const schematicBannerSize = 12;
+  const schematicNameplateSize = 12;
   const schematicFontSize = 5;
   const schematicText = 'XXX';
   // 小预览里把斜带的长度下限调小，让四角标签更贴近角部
   const schematicCornerLimits = { minLength: 60, maxLength: 120 };
 
   function refresh() {
-    const spec = Highlight.normalizeHighlight(rule);
+    const spec = Marker.normalizeMarker(rule);
     const color = Store.colorHexOf(rule, state.colorTheme, state.customColorThemes);
 
     layer.textContent = '';
@@ -1112,12 +1112,12 @@ function createHighlightPreview(rule) {
         background: color,
         pointerEvents: 'none'
       });
-      Object.assign(element.style, Highlight.borderStyle(side, schematicBorder));
+      Object.assign(element.style, Marker.borderStyle(side, schematicBorder));
       element.style.opacity = String(spec.border.opacity / 100);
       layer.appendChild(element);
     }
 
-    for (const position of spec.banner.positions) {
+    for (const position of spec.nameplate.positions) {
       const element = document.createElement('div');
       Object.assign(element.style, {
         position: 'absolute',
@@ -1125,7 +1125,7 @@ function createHighlightPreview(rule) {
         alignItems: 'center',
         justifyContent: 'center',
         background: color,
-        color: Highlight.textColorFor(color),
+        color: Marker.textColorFor(color),
         font: `600 ${schematicFontSize}px/1 system-ui, -apple-system, "Segoe UI", sans-serif`,
         letterSpacing: '0.04em',
         overflow: 'hidden',
@@ -1134,15 +1134,15 @@ function createHighlightPreview(rule) {
       });
       Object.assign(
         element.style,
-        Highlight.bannerStyle(
+        Marker.nameplateStyle(
           position,
           schematicText,
-          schematicBannerSize,
+          schematicNameplateSize,
           schematicFontSize,
           schematicCornerLimits
         )
       );
-      element.style.opacity = String(spec.banner.opacity / 100);
+      element.style.opacity = String(spec.nameplate.opacity / 100);
       element.textContent = schematicText;
       layer.appendChild(element);
     }
@@ -1152,16 +1152,16 @@ function createHighlightPreview(rule) {
   return { box, refresh };
 }
 
-function createHighlightSection(rule) {
-  const spec = ensureHighlight(rule);
+function createMarkerSection(rule) {
+  const spec = ensureMarker(rule);
 
   const section = document.createElement('div');
-  section.className = 'highlight-controls';
+  section.className = 'marker-controls';
 
-  const preview = createHighlightPreview(rule);
+  const preview = createMarkerPreview(rule);
   previewRefresh = preview.refresh;
   const commit = () => {
-    rule.highlight = spec;
+    rule.marker = spec;
     preview.refresh();
   };
 
@@ -1172,7 +1172,7 @@ function createHighlightSection(rule) {
   slot.className = 'switch-slot';
   const toggleInput = document.createElement('input');
   toggleInput.type = 'checkbox';
-  toggleInput.className = 'field-highlight';
+  toggleInput.className = 'field-marker';
   toggleInput.checked = spec.enabled;
   const track = document.createElement('span');
   track.className = 'switch-ui';
@@ -1187,7 +1187,7 @@ function createHighlightSection(rule) {
   if (warning) warning.hidden = !spec.enabled;
 
   const body = document.createElement('div');
-  body.className = 'highlight-body';
+  body.className = 'marker-body';
   body.classList.toggle('disabled', !spec.enabled);
 
   toggleInput.addEventListener('change', () => {
@@ -1199,14 +1199,14 @@ function createHighlightSection(rule) {
 
   // 边框
   const borderBlock = document.createElement('div');
-  borderBlock.className = 'highlight-block';
+  borderBlock.className = 'marker-block';
   const borderLabel = document.createElement('span');
   borderLabel.className = 'block-label';
   borderLabel.textContent = '边框（颜色取自该规则组）';
   const borderChecks = document.createElement('div');
   borderChecks.className = 'checks';
   const sideNames = { top: '上', right: '右', bottom: '下', left: '左' };
-  for (const side of Highlight.BORDER_SIDES) {
+  for (const side of Marker.BORDER_SIDES) {
     borderChecks.append(
       checkOption(sideNames[side], spec.border.sides.includes(side), (checked) => {
         toggleInList(spec.border.sides, side, checked);
@@ -1217,8 +1217,8 @@ function createHighlightSection(rule) {
   const widthField = numberField(
     '宽度 px',
     spec.border.width,
-    Highlight.LIMITS.borderWidth.min,
-    Highlight.LIMITS.borderWidth.max,
+    Marker.LIMITS.borderWidth.min,
+    Marker.LIMITS.borderWidth.max,
     (value) => {
       spec.border.width = value;
       commit();
@@ -1227,26 +1227,26 @@ function createHighlightSection(rule) {
   const borderOpacity = numberField(
     '不透明度 %',
     spec.border.opacity,
-    Highlight.LIMITS.borderOpacity.min,
-    Highlight.LIMITS.borderOpacity.max,
+    Marker.LIMITS.borderOpacity.min,
+    Marker.LIMITS.borderOpacity.max,
     (value) => {
       spec.border.opacity = value;
       commit();
     }
   );
   const borderNums = document.createElement('div');
-  borderNums.className = 'highlight-nums';
+  borderNums.className = 'marker-nums';
   borderNums.append(widthField, borderOpacity);
   borderBlock.append(borderLabel, borderChecks, borderNums);
 
-  // banner
-  const bannerBlock = document.createElement('div');
-  bannerBlock.className = 'highlight-block';
-  const bannerLabel = document.createElement('span');
-  bannerLabel.className = 'block-label';
-  bannerLabel.textContent = '组名标识（四个角为斜向）';
-  const bannerChecks = document.createElement('div');
-  bannerChecks.className = 'checks banner-checks';
+  // nameplate
+  const nameplateBlock = document.createElement('div');
+  nameplateBlock.className = 'marker-block';
+  const nameplateLabel = document.createElement('span');
+  nameplateLabel.className = 'block-label';
+  nameplateLabel.textContent = '组名标识（四个角为斜向）';
+  const nameplateChecks = document.createElement('div');
+  nameplateChecks.className = 'checks nameplate-checks';
   const positionNames = {
     top: '上',
     right: '右',
@@ -1257,53 +1257,53 @@ function createHighlightSection(rule) {
     bottomRight: '右下',
     bottomLeft: '左下'
   };
-  for (const position of Highlight.BANNER_POSITIONS) {
-    bannerChecks.append(
-      checkOption(positionNames[position], spec.banner.positions.includes(position), (checked) => {
-        toggleInList(spec.banner.positions, position, checked);
+  for (const position of Marker.NAMEPLATE_POSITIONS) {
+    nameplateChecks.append(
+      checkOption(positionNames[position], spec.nameplate.positions.includes(position), (checked) => {
+        toggleInList(spec.nameplate.positions, position, checked);
         commit();
       })
     );
   }
-  const bannerNums = document.createElement('div');
-  bannerNums.className = 'highlight-nums';
-  bannerNums.append(
+  const nameplateNums = document.createElement('div');
+  nameplateNums.className = 'marker-nums';
+  nameplateNums.append(
     numberField(
       '尺寸 px',
-      spec.banner.size,
-      Highlight.LIMITS.bannerSize.min,
-      Highlight.LIMITS.bannerSize.max,
+      spec.nameplate.size,
+      Marker.LIMITS.nameplateSize.min,
+      Marker.LIMITS.nameplateSize.max,
       (value) => {
-        spec.banner.size = value;
+        spec.nameplate.size = value;
         commit();
       }
     ),
     numberField(
       '字号 px',
-      spec.banner.fontSize,
-      Highlight.LIMITS.fontSize.min,
-      Highlight.LIMITS.fontSize.max,
+      spec.nameplate.fontSize,
+      Marker.LIMITS.fontSize.min,
+      Marker.LIMITS.fontSize.max,
       (value) => {
-        spec.banner.fontSize = value;
+        spec.nameplate.fontSize = value;
         commit();
       }
     ),
     numberField(
       '不透明度 %',
-      spec.banner.opacity,
-      Highlight.LIMITS.bannerOpacity.min,
-      Highlight.LIMITS.bannerOpacity.max,
+      spec.nameplate.opacity,
+      Marker.LIMITS.nameplateOpacity.min,
+      Marker.LIMITS.nameplateOpacity.max,
       (value) => {
-        spec.banner.opacity = value;
+        spec.nameplate.opacity = value;
         commit();
       }
     )
   );
-  bannerBlock.append(bannerLabel, bannerChecks, bannerNums);
+  nameplateBlock.append(nameplateLabel, nameplateChecks, nameplateNums);
 
-  body.append(borderBlock, bannerBlock);
+  body.append(borderBlock, nameplateBlock);
   const previewCard = document.createElement('div');
-  previewCard.className = 'global-switch-card highlight-preview-card';
+  previewCard.className = 'global-switch-card marker-preview-card';
   previewCard.append(toggleLabel, preview.box);
   const parts = [previewCard];
   if (warning) parts.push(warning);
@@ -1611,8 +1611,8 @@ function renderDetail() {
   const basicBody = document.createElement('div');
   basicBody.append(firstRow, noteRow, patternsSection);
 
-  const highlightBody = document.createElement('div');
-  highlightBody.append(createHighlightSection(rule));
+  const markerBody = document.createElement('div');
+  markerBody.append(createMarkerSection(rule));
 
   const tabTitleBody = document.createElement('div');
   tabTitleBody.append(createTitleRuleSection(rule));
@@ -1633,15 +1633,15 @@ function renderDetail() {
   });
 
   // 折叠时的状态提示：功能区块用只读拨杆表示启停
-  const highlightStatus = document.createElement('span');
-  highlightStatus.className = 'switch-ui';
-  highlightStatus.setAttribute('aria-hidden', 'true');
-  const syncHighlightStatus = () => {
-    const on = Boolean(rule.highlight && rule.highlight.enabled);
-    highlightStatus.classList.toggle('on', on);
-    highlightStatus.title = on ? '页面内突出显示：已启用' : '页面内突出显示：未启用';
+  const markerStatus = document.createElement('span');
+  markerStatus.className = 'switch-ui';
+  markerStatus.setAttribute('aria-hidden', 'true');
+  const syncMarkerStatus = () => {
+    const on = Boolean(rule.marker && rule.marker.enabled);
+    markerStatus.classList.toggle('on', on);
+    markerStatus.title = on ? '页面内标识：已启用' : '页面内标识：未启用';
   };
-  syncHighlightStatus();
+  syncMarkerStatus();
 
   const tabTitleStatus = document.createElement('span');
   tabTitleStatus.className = 'switch-ui';
@@ -1653,13 +1653,13 @@ function renderDetail() {
   };
   syncTabTitleStatus();
 
-  const highlightSection = createSection('highlight', '页面内突出显示', highlightBody, {
+  const markerSection = createSection('marker', '页面内标识', markerBody, {
     defaultOpen: false,
-    status: highlightStatus
+    status: markerStatus
   });
-  const highlightToggle = highlightSection.querySelector('.field-highlight');
-  if (highlightToggle) {
-    highlightToggle.addEventListener('change', syncHighlightStatus);
+  const markerToggle = markerSection.querySelector('.field-marker');
+  if (markerToggle) {
+    markerToggle.addEventListener('change', syncMarkerStatus);
   }
 
   const tabTitleSection = createSection('tabTitle', '标签页名规则', tabTitleBody, {
@@ -1675,7 +1675,7 @@ function renderDetail() {
     head,
     createSection('basic', '基础配置', basicBody, { defaultOpen: true }),
     groupSection,
-    highlightSection,
+    markerSection,
     tabTitleSection
   );
   applyI18n(els.detail);
@@ -2300,7 +2300,7 @@ function editableRule(rule) {
     ...rule,
     patterns: Array.isArray(rule.patterns) ? rule.patterns.slice() : [''],
     tabGroup: normalizeTabGroup(rule),
-    highlight: Highlight.normalizeHighlight(rule),
+    marker: Marker.normalizeMarker(rule),
     titleRule: TitleRule.normalizeTitleRule(rule)
   };
 }

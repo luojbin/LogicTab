@@ -108,6 +108,18 @@ test('matchedPatternOf：返回命中的那条路径', () => {
   assert.equal(matchedPatternOf(multi, 'https://example.com/'), null);
 });
 
+test('规则匹配忽略 HTTP(S) 用户信息，保留实际主机、端口、路径及查询', () => {
+  const jenkins = rule('jenkins', ['http://192.168.3.92:8080/job/*']);
+  assert.equal(match(tab(1, 'http://newtab@192.168.3.92:8080/job/aia-login-page-config/'), [jenkins])?.ruleId, 'jenkins');
+  assert.equal(match(tab(1, 'http://newtab@192.168.3.92:8081/job/aia-login-page-config/'), [jenkins]), null);
+  assert.equal(match(tab(1, 'http://newtab@192.168.3.92:8080/jobs/'), [jenkins]), null);
+
+  const exact = rule('exact', ['https://example.com/@team?email=user@example.com#@section']);
+  assert.equal(matchedPatternOf(exact, 'https://user:p%40ss@example.com/@team?email=user@example.com#@section'), exact.patterns[0]);
+  assert.equal(matchedPatternOf(exact, exact.patterns[0]), exact.patterns[0]);
+  assert.equal(matchedPatternOf(exact, 'https://example.com@unrelated.test/@team?email=user@example.com#@section'), null);
+});
+
 test('rulePatterns：忽略空串与非法项', () => {
   assert.deepEqual(rulePatterns({ patterns: ['*://a/*', '', '   ', null, 3] }), ['*://a/*']);
   assert.deepEqual(rulePatterns({}), []);

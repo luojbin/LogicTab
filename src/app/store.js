@@ -16,7 +16,7 @@ import { GROUP_COLORS, DEFAULT_COLOR, colorOf } from '../core/group-colors.js';
  * 配置结构（schemaVersion 2，兼容迁移正式 schema 1）：
  *   { schemaVersion, rules: [rule] }
  *   rule = { id, enabled, name, color, tabGroup{...}, note, patterns[],
- *            highlight{...}, titleRule{...} }
+ *            marker{...}, titleRule{...} }
  * 一条规则对应一个标签页分组，`patterns` 里可以有多个匹配路径，
  * 规则在数组中的顺序就是优先级（越靠前越高）。
  *
@@ -71,10 +71,10 @@ const DEFAULT_CONFIG = {
       tabGroup: { enabled: true, minTabs: 1, strictMode: false },
       note: '本地开发环境',
       patterns: ['*://localhost:*/*'],
-      highlight: {
+      marker: {
         enabled: false,
         border: { sides: ['top', 'right', 'bottom', 'left'], width: 4, opacity: 100 },
-        banner: { positions: ['topLeft'], size: 28, fontSize: 14, opacity: 60 }
+        nameplate: { positions: ['topLeft'], size: 28, fontSize: 14, opacity: 60 }
       },
       titleRule: {
         enabled: false,
@@ -289,47 +289,47 @@ function validateConfig(raw, options) {
       validateTitleRule(rule.titleRule, `${where}.titleRule`, label, report);
     }
 
-    if (rule.highlight !== undefined) {
-      const at = `${where}.highlight`;
-      if (!isPlainObject(rule.highlight)) {
+    if (rule.marker !== undefined) {
+      const at = `${where}.marker`;
+      if (!isPlainObject(rule.marker)) {
         report(`${at} 必须是对象`);
       } else {
-        const highlight = rule.highlight;
+        const marker = rule.marker;
 
-        if (highlight.enabled !== undefined && typeof highlight.enabled !== 'boolean') {
+        if (marker.enabled !== undefined && typeof marker.enabled !== 'boolean') {
           report(`${at}.enabled 必须是布尔值`);
         }
 
-        if (highlight.border !== undefined) {
-          if (!isPlainObject(highlight.border)) {
+        if (marker.border !== undefined) {
+          if (!isPlainObject(marker.border)) {
             report(`${at}.border 必须是对象`);
           } else {
-            if (highlight.border.sides !== undefined) {
-              if (!Array.isArray(highlight.border.sides)) {
+            if (marker.border.sides !== undefined) {
+              if (!Array.isArray(marker.border.sides)) {
                 report(`${at}.border.sides 必须是数组`);
-              } else if (highlight.border.sides.some((side) => typeof side !== 'string')) {
+              } else if (marker.border.sides.some((side) => typeof side !== 'string')) {
                 report(`${at}.border.sides 只能包含字符串`);
               }
             }
-            checkInteger(highlight.border.width, 1, 24, `${at}.border.width`, report);
-            checkInteger(highlight.border.opacity, 0, 100, `${at}.border.opacity`, report);
+            checkInteger(marker.border.width, 1, 24, `${at}.border.width`, report);
+            checkInteger(marker.border.opacity, 0, 100, `${at}.border.opacity`, report);
           }
         }
 
-        if (highlight.banner !== undefined) {
-          if (!isPlainObject(highlight.banner)) {
-            report(`${at}.banner 必须是对象`);
+        if (marker.nameplate !== undefined) {
+          if (!isPlainObject(marker.nameplate)) {
+            report(`${at}.nameplate 必须是对象`);
           } else {
-            if (highlight.banner.positions !== undefined) {
-              if (!Array.isArray(highlight.banner.positions)) {
-                report(`${at}.banner.positions 必须是数组`);
-              } else if (highlight.banner.positions.some((item) => typeof item !== 'string')) {
-                report(`${at}.banner.positions 只能包含字符串`);
+            if (marker.nameplate.positions !== undefined) {
+              if (!Array.isArray(marker.nameplate.positions)) {
+                report(`${at}.nameplate.positions 必须是数组`);
+              } else if (marker.nameplate.positions.some((item) => typeof item !== 'string')) {
+                report(`${at}.nameplate.positions 只能包含字符串`);
               }
             }
-            checkInteger(highlight.banner.size, 8, 160, `${at}.banner.size`, report);
-            checkInteger(highlight.banner.fontSize, 8, 32, `${at}.banner.fontSize`, report);
-            checkInteger(highlight.banner.opacity, 0, 100, `${at}.banner.opacity`, report);
+            checkInteger(marker.nameplate.size, 8, 160, `${at}.nameplate.size`, report);
+            checkInteger(marker.nameplate.fontSize, 8, 32, `${at}.nameplate.fontSize`, report);
+            checkInteger(marker.nameplate.opacity, 0, 100, `${at}.nameplate.opacity`, report);
           }
         }
       }
@@ -424,7 +424,7 @@ function normalizeLanguage(value) {
 /**
  * 由「点击行为 + 语言 + 规则数组」组装出可保存的配置。
  * 放在存储层是为了让字段映射有单测兜底——之前配置页自己组对象，
- * 漏掉过 highlight 字段，导致页面内标识保存后丢失。
+ * 漏掉过 marker 字段，导致页面内标识保存后丢失。
  */
 function buildConfigFromRules(rules, clickAction, language, groupsFirst = true, preferences = {}) {
   const list = Array.isArray(rules) ? rules : [];
@@ -450,8 +450,8 @@ function buildConfigFromRules(rules, clickAction, language, groupsFirst = true, 
           .map((pattern) => String(pattern).trim())
           .filter((pattern) => pattern !== '')
       };
-      if (isPlainObject(rule && rule.highlight)) {
-        normalized.highlight = rule.highlight;
+      if (isPlainObject(rule && rule.marker)) {
+        normalized.marker = rule.marker;
       }
       if (isPlainObject(rule && rule.titleRule)) {
         normalized.titleRule = rule.titleRule;

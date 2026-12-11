@@ -1,16 +1,16 @@
 import browser from '../platform/browser.js';
-import * as Highlight from '../core/highlight.js';
+import * as Marker from '../core/marker.js';
 import * as TitleRule from '../core/title-rule.js';
 
 /**
  * LogicTab 页面内标识（content script）
  *
  * 只做一件事：向 background 询问「当前页面属于哪个分组、要不要显示标识」，
- * 需要时在页面上叠一层 fixed 覆盖层（边框 + banner），不需要时移除。
+ * 需要时在页面上叠一层 fixed 覆盖层（边框 + nameplate），不需要时移除。
  *
  * 所有元素都是 pointer-events: none，不影响页面交互。
  */
-const ROOT_ID = 'logictab-highlight-root';
+const ROOT_ID = 'logictab-marker-root';
 const MESSAGE_REFRESH = 'logictab:refresh';
 const Z_INDEX = '2147483647';
 let waitingForGroupInteraction = false;
@@ -30,25 +30,25 @@ function stopInvalidatedContext(error) {
 
 let root = null;
 let signature = '';
-let lastHighlightStyle = null;
-let highlightObserver = null;
+let lastMarkerStyle = null;
+let markerObserver = null;
 
-function observeHighlight() {
-  if (!highlightObserver) {
-    highlightObserver = new MutationObserver(() => {
-      if (!root || root.isConnected !== false || !lastHighlightStyle) return;
+function observeMarker() {
+  if (!markerObserver) {
+    markerObserver = new MutationObserver(() => {
+      if (!root || root.isConnected !== false || !lastMarkerStyle) return;
       // 导航后先查询新归属，不把旧页面的样式恢复到新 URL。
       if (location.href !== styleUrl) {
         refresh();
         return;
       }
-      render(lastHighlightStyle);
+      render(lastMarkerStyle);
     });
   }
-  highlightObserver.disconnect();
+  markerObserver.disconnect();
   // 同时监听 body 被替换和标识被直接删除，不观察整个页面子树。
-  highlightObserver.observe(document.documentElement, { childList: true });
-  if (document.body) highlightObserver.observe(document.body, { childList: true });
+  markerObserver.observe(document.documentElement, { childList: true });
+  if (document.body) markerObserver.observe(document.body, { childList: true });
 }
 
 /**
@@ -67,8 +67,8 @@ function mark(state) {
 }
 
 function removeRoot() {
-  if (highlightObserver) highlightObserver.disconnect();
-  lastHighlightStyle = null;
+  if (markerObserver) markerObserver.disconnect();
+  lastMarkerStyle = null;
   if (root && root.parentNode) root.parentNode.removeChild(root);
   root = null;
   signature = '';
@@ -96,11 +96,11 @@ function createBorder(side, width, color) {
     background: color,
     pointerEvents: 'none'
   });
-  Object.assign(element.style, Highlight.borderStyle(side, width));
+  Object.assign(element.style, Marker.borderStyle(side, width));
   return element;
 }
 
-function createBanner(position, text, options) {
+function createNameplate(position, text, options) {
   const { color, size, fontSize } = options;
   const element = document.createElement('div');
   Object.assign(element.style, {
@@ -109,20 +109,20 @@ function createBanner(position, text, options) {
     alignItems: 'center',
     justifyContent: 'center',
     background: color,
-    color: Highlight.textColorFor(color),
+    color: Marker.textColorFor(color),
     font: `600 ${fontSize}px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif`,
     letterSpacing: '0.04em',
     whiteSpace: 'nowrap',
     boxSizing: 'border-box',
     pointerEvents: 'none'
   });
-  Object.assign(element.style, Highlight.bannerStyle(position, text, size, fontSize));
+  Object.assign(element.style, Marker.nameplateStyle(position, text, size, fontSize));
   element.textContent = text;
   return element;
 }
 
 function render(style) {
-  const spec = style.highlight;
+  const spec = style.marker;
   const color = style.colorHex || '#1a73e8';
   const nextSignature = JSON.stringify({
     ruleId: style.ruleId,
@@ -141,18 +141,18 @@ function render(style) {
     container.appendChild(border);
   }
 
-  for (const position of spec.banner.positions) {
-    const banner = createBanner(position, style.name, {
+  for (const position of spec.nameplate.positions) {
+    const nameplate = createNameplate(position, style.name, {
       color,
-      size: spec.banner.size,
-      fontSize: spec.banner.fontSize
+      size: spec.nameplate.size,
+      fontSize: spec.nameplate.fontSize
     });
-    banner.style.opacity = String(spec.banner.opacity / 100);
-    container.appendChild(banner);
+    nameplate.style.opacity = String(spec.nameplate.opacity / 100);
+    container.appendChild(nameplate);
   }
   signature = nextSignature;
-  lastHighlightStyle = style;
-  observeHighlight();
+  lastMarkerStyle = style;
+  observeMarker();
 }
 
 const titleState = { input: null, applied: null };
@@ -334,7 +334,7 @@ async function refresh(force = false) {
   }
   const titleWatched = style.titleRule && style.titleRule.enabled === true;
 
-  if (style.highlight && style.highlight.enabled) {
+  if (style.marker && style.marker.enabled) {
     mark('on');
     render(style);
     return;

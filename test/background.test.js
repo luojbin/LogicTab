@@ -178,7 +178,7 @@ test('自定义主题保存重读后，后台页面标识使用自定义颜色',
   const store = await import('../src/app/store.js');
   const themes = [{ id: 'theme-custom', name: '自定义', colors: { ...store.COLOR_THEMES.classic.colors, green: '#123456' } }];
   const config = { ...store.clone(store.DEFAULT_CONFIG), colorTheme: 'theme-custom', customColorThemes: themes };
-  config.rules[0].highlight = { enabled: true, border: { sides: ['top'] } };
+  config.rules[0].marker = { enabled: true, border: { sides: ['top'] } };
   await store.saveConfig(config);
   const loaded = await store.loadConfig();
   assert.equal(loaded.config.colorTheme, 'theme-custom');
@@ -219,6 +219,7 @@ test('命中内置默认规则时创建分组并记日志', async () => {
   const hit = Logger.recent().find((entry) => entry.message === '命中规则并执行动作');
   assert.ok(hit);
   assert.equal(hit.detail.ruleId, 'dev-localhost');
+  assert.equal(hit.detail.ruleName, '开发');
   assert.equal(hit.detail.results[0].groupId, 42);
 });
 
@@ -233,8 +234,9 @@ test('不匹配的 URL 不执行动作，但留下判断过程', async () => {
   assert.equal(state.groupCalls.length, 0);
   const miss = Logger.recent().find((entry) => entry.message.startsWith('无规则命中'));
   assert.ok(miss);
-  assert.match(miss.message, /匹配路径都没命中/);
+  assert.match(miss.message, /开发 的匹配路径都没命中/);
   assert.equal(miss.detail.steps.length, 1);
+  assert.equal(miss.detail.steps[0].ruleName, '开发');
 });
 
 test('已在目标分组内时不重复调用分组 API', async () => {
@@ -528,10 +530,10 @@ test('page-style：命中的分组开启标识时返回渲染规格', async () =
         minTabs: 1,
         note: '',
         patterns: ['*://localhost:*/*'],
-        highlight: {
+        marker: {
           enabled: true,
           border: { sides: ['top'], width: 6 },
-          banner: { positions: ['topLeft'], size: 30, fontSize: 16 }
+          nameplate: { positions: ['topLeft'], size: 30, fontSize: 16 }
         }
       }
     ]
@@ -546,8 +548,8 @@ test('page-style：命中的分组开启标识时返回渲染规格', async () =
   assert.equal(style.ruleId, 'dev');
   assert.equal(style.name, '开发');
   assert.equal(style.colorHex, '#008865');
-  assert.deepEqual(style.highlight.border.sides, ['top']);
-  assert.deepEqual(style.highlight.banner.positions, ['topLeft']);
+  assert.deepEqual(style.marker.border.sides, ['top']);
+  assert.deepEqual(style.marker.nameplate.positions, ['topLeft']);
   assert.equal(style.titleRule.enabled, false);
 });
 
@@ -566,10 +568,10 @@ test('page-style：只启用标题规则时也返回配置', async () => {
         minTabs: 1,
         note: '',
         patterns: ['*://localhost:*/*'],
-        highlight: {
+        marker: {
           enabled: false,
           border: { sides: [], width: 4, opacity: 100 },
-          banner: { positions: [], size: 28, fontSize: 14, opacity: 60 }
+          nameplate: { positions: [], size: 28, fontSize: 14, opacity: 60 }
         },
         titleRule: {
           enabled: true,
@@ -589,7 +591,7 @@ test('page-style：只启用标题规则时也返回配置', async () => {
   assert.ok(style, '只开标题规则时也应返回配置');
   assert.equal(style.titleRule.enabled, true);
   assert.equal(style.titleRule.rules[0].titlePattern, '工作');
-  assert.equal(style.highlight.enabled, false);
+  assert.equal(style.marker.enabled, false);
   const store = await import('../src/app/store.js');
   const loaded = await store.loadConfig();
   assert.equal(loaded.source, 'storage');
@@ -613,7 +615,7 @@ test('page-style：标识未开启或未命中时返回 null', async () => {
         name: '开发',
         color: 'green',
         patterns: ['*://localhost:*/*'],
-        highlight: { enabled: false }
+        marker: { enabled: false }
       }
     ]
   };
@@ -1065,7 +1067,7 @@ test('规则归属与浏览器群组分离：关闭群组或阈值不足仍下�
   for (const enabled of [false, true]) {
     reset();
     const first = rule({ id: 'first', name: '页面规则', tabGroup: { enabled, minTabs: enabled ? 3 : 1, collapsed: true, strictMode: true } });
-    first.highlight = { enabled: true, border: { sides: ['top'] } };
+    first.marker = { enabled: true, border: { sides: ['top'] } };
     first.titleRule = { enabled: true, rules: [{ titlePattern: 'App', replacement: 'New title' }], testCases: [] };
     const fallback = rule({ id: 'fallback', name: '兜底组' });
     state.storedConfig = { schemaVersion: 2, rules: [first, fallback] };
@@ -1079,7 +1081,7 @@ test('规则归属与浏览器群组分离：关闭群组或阈值不足仍下�
     assert.equal(stats.skipped, 1);
     const style = await sendMessage({ type: 'page-style', url: tab.url }, { tab });
     assert.equal(style.ruleId, 'first');
-    assert.equal(style.highlight.enabled, true);
+    assert.equal(style.marker.enabled, true);
     assert.equal(style.titleRule.rules[0].replacement, 'New title');
     state.storedConfig.rules[0].enabled = false;
     const next = await sendMessage({ type: 'page-style', url: tab.url }, { tab });
@@ -1165,14 +1167,14 @@ test('page-style：全局重命名不依赖规则组，且优先于组内规则�
   const sender = { tab: { id: 1, windowId: 1 } };
   let style = await sendMessage(message, sender);
   assert.equal(style.ruleId, '__global-title__');
-  assert.equal(style.highlight.enabled, false);
+  assert.equal(style.marker.enabled, false);
   assert.equal(applyTitleRules({ titleRule: style.titleRule }, 'App', message.url).result, 'Global');
   state.storedConfig.rules = [{ id: 'group', enabled: true, name: 'Work', patterns: ['*://example.com/*'], color: 'red',
-    tabGroup: { enabled: false }, highlight: { enabled: true },
+    tabGroup: { enabled: false }, marker: { enabled: true },
     titleRule: { enabled: true, rules: [{ titlePattern: '.*', replacement: 'Group' }] } }];
   style = await sendMessage(message, sender);
   assert.equal(style.ruleId, 'group');
-  assert.equal(style.highlight.enabled, true);
+  assert.equal(style.marker.enabled, true);
   assert.equal(applyTitleRules({ titleRule: style.titleRule }, 'App', message.url).result, 'Global');
   message.url = 'https://example.com/other';
   style = await sendMessage(message, sender);
@@ -1200,7 +1202,7 @@ test('动作菜单显式选择覆盖默认配置，不把菜单或重命名当�
 test('页内主题切换只改变渲染色值，不改变规则或群组颜色枚举', async () => {
   reset();
   state.storedConfig = { schemaVersion: 2, colorTheme: 'classic', rules: [{
-    id: 'work', name: 'Work', color: 'blue', patterns: ['https://example.com/*'], highlight: { enabled: true, border: { sides: ['top'] } }
+    id: 'work', name: 'Work', color: 'blue', patterns: ['https://example.com/*'], marker: { enabled: true, border: { sides: ['top'] } }
   }] };
   const message = { type: 'page-style', url: 'https://example.com/a' };
   const sender = { tab: { id: 1, windowId: 1 } };

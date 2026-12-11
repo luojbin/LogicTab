@@ -51,7 +51,7 @@ test('粘贴纯 JSON 默认追加，保留全局设置并处理重名和重复 i
   assert.equal(ui.writes.length, 1);
   assert.equal(ui.writes[0].groupsFirst, true);
   assert.deepEqual(ui.writes[0].rules.map(({ id, name }) => [id, name]), [['work', 'Work'], ['new-id', 'Work-导入']]);
-  assert.equal(ui.writes[0].rules[1].highlight, undefined);
+  assert.equal(ui.writes[0].rules[1].marker, undefined);
 });
 
 test('粘贴完整 JSON 代码块并选择替换，保存导入的全局设置和规则', async () => {

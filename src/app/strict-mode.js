@@ -1,5 +1,6 @@
 import { normalizeTabGroup, tabGroupEnabled } from '../core/tab-group.js';
 import { ruleMatchesUrl } from '../core/rules.js';
+import { info } from '../core/logger.js';
 
 /** 仅处理导航事件中的规则分组；重新读取实际状态，避免过期事件移出错误的标签。 */
 export async function enforceStrictGroup(api, config, eventTab) {
@@ -14,5 +15,6 @@ export async function enforceStrictGroup(api, config, eventTab) {
   const rules = config.rules.filter(rule => rule.name.trim() === (group.title || '').trim());
   if (rules.length !== 1 || rules[0].enabled === false || !tabGroupEnabled(rules[0]) || normalizeTabGroup(rules[0]).strictMode !== true || ruleMatchesUrl(rules[0], url)) return false;
   await api.tabs.ungroup(tab.id);
+  info('严格模式：网址不匹配当前分组，已移出', { tabId: tab.id, groupId: tab.groupId, groupName: group.title });
   return true;
 }

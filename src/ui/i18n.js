@@ -27,7 +27,7 @@ const EN = {
   '从已打开的标签页生成配置': 'Generate config from open tabs',
   '包含所有已打开的普通窗口及其原生标签组。': 'Includes all open non-private windows and their native tab groups.',
   '同一业务的不同环境使用高对比色': 'Use contrasting colors for environments of the same service',
-  '为新规则组启用页面内标识': 'Enable in-page indicators for new rule groups',
+  '为新规则组启用页面内标识': 'Enable in-page markers for new rule groups',
   '提示词包含网页标题和完整网址，仅在本机生成。复制给 AI 前，请删去账号、跟踪参数等敏感信息。': 'The prompt is generated locally and includes page titles and full URLs. Remove account IDs, tracking parameters, and other sensitive details before sharing it with an AI.',
   '正在读取标签页和标签组…': 'Reading tabs and tab groups…',
   '没有可读取的标签页。': 'No readable tabs were found.',
@@ -84,7 +84,7 @@ const EN = {
   '删除当前自定义主题？将恢复浏览器默认主题。': 'Delete this custom theme? The browser default theme will be restored.',
   'customColorThemes 必须是数组': 'customColorThemes must be an array',
   '自定义主题必须有唯一标识、名称和九种有效的十六进制颜色': 'Custom themes must have unique IDs, names, and nine valid hex colors',
-  '页内标识主题': 'Page highlight theme',
+  '页内标识主题': 'In-page marker theme',
   'Firefox · 浅色': 'Firefox · Light',
   'Firefox · 深色': 'Firefox · Dark',
   'Chrome · 浅色': 'Chrome · Light',
@@ -94,7 +94,7 @@ const EN = {
   'Edge 增强对比 · 浅色': 'Edge enhanced contrast · Light',
   'Edge 增强对比 · 深色': 'Edge enhanced contrast · Dark',
   '经典': 'Classic',
-  '仅影响页内边框、标识和配置页预览，不改变浏览器标签页群组的颜色。': 'Only affects page borders, group name indicators, and settings previews, not native tab group colors.',
+  '仅影响页内边框、标识和配置页预览，不改变浏览器标签页群组的颜色。': 'Only affects page borders, group nameplates, and settings previews, not native tab group colors.',
   'Edge 增强对比主题以 Edge 色相为基础，增强不同分组颜色的区分度.': 'Edge enhanced contrast themes use Edge hues to make group colors easier to distinguish.',
   'colorTheme 必须是有效的色彩主题': 'colorTheme must be a valid color theme',
 
@@ -240,22 +240,22 @@ const EN = {
   // 权限提示
   '网站访问权限': 'Site access permission',
   '页面内标识和标签页改名需要「访问所有网站」的权限。':
-    'In-page highlights and tab renaming require permission to access all websites.',
+    'In-page markers and tab renaming require permission to access all websites.',
   '当前没有该权限，这两项功能不会生效。':
     'This permission is not granted, so these features will not work.',
   '已获得访问所有网站的权限。': 'Permission to access all websites is granted.',
   '没有访问网站的权限，页面内标识不会生效。请到全局配置中按提示申请权限。':
-    'No permission to access websites; in-page highlights will not be applied. Request the permission from Global settings.',
+    'No permission to access websites; in-page markers will not be applied. Request the permission from Global settings.',
   '没有访问网站的权限，标签页标题不会被改写。请到全局配置中按提示申请权限。':
     'No permission to access websites; tab titles will not be rewritten. Request the permission from Global settings.',
   '申请授权': 'Request permission',
   '取消授权': 'Revoke permission',
   '已获得访问网站的权限，请刷新已打开的页面让页面内标识生效':
-    'Permission granted. Reload open pages so in-page highlights take effect.',
+    'Permission granted. Reload open pages so in-page markers take effect.',
   '未获得访问网站的权限，页面内标识和标签页改名暂时不会生效':
-    'Permission not granted. In-page highlights and tab renaming stay disabled for now.',
+    'Permission not granted. In-page markers and tab renaming stay disabled for now.',
   '已撤销访问网站的权限，页面内标识和标签页改名将停用（刷新已打开的页面后完全停止）':
-    'Permission revoked. In-page highlights and tab renaming are disabled (fully after reloading open pages).',
+    'Permission revoked. In-page markers and tab renaming are disabled (fully after reloading open pages).',
   '访问网站的权限未被撤销': 'Permission to access websites was not revoked.',
   '顶部「全局配置」管理语言和配置导入导出；下方规则组列表用于选中规则组，重命名、改颜色、启用 / 停用在右侧完成。可拖拽调整顺序；操作菜单可以复制、调整顺序或删除。':
     'The top "Global settings" item manages language and config import/export. The rule group list below selects rule groups; rename, recolor, enable/disable on the right. Drag to reorder. Use the actions menu to duplicate, reorder or delete.',
@@ -304,19 +304,19 @@ const EN = {
     'You can enter just a domain or IP: it will be completed on blur or save — no scheme matches http/https, no path matches any port and no port, a trailing * in an existing path is preserved; otherwise /* is appended.',
 
   // 页面内标识
-  '页面内突出显示': 'In-page highlight',
-  '页面内突出显示：已启用': 'In-page highlight: on',
-  '页面内突出显示：未启用': 'In-page highlight: off',
-  '在该规则组的页面上显示标识': 'Show highlight on pages in this rule group',
+  '页面内标识': 'In-page markers',
+  '页面内标识：已启用': 'In-page markers: on',
+  '页面内标识：未启用': 'In-page markers: off',
+  '在该规则组的页面上显示标识': 'Show markers on pages in this rule group',
   '边框（颜色取自该规则组）': 'Border (color from this rule group)',
   '宽度 px': 'Width px',
   '不透明度 %': 'Opacity %',
   '组名标识（四个角为斜向）':
-    'Group name indicator (corners are diagonal)',
+    'Group nameplate (corners are diagonal)',
   '尺寸 px': 'Size px',
   '字号 px': 'Font size px',
   '页面预览（示意）': 'Page preview (illustrative)',
-  '标识已关闭': 'Highlight is off',
+  '标识已关闭': 'Markers are off',
   '上': 'Top',
   '右': 'Right',
   '下': 'Bottom',

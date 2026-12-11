@@ -14,7 +14,7 @@ export async function openAiConfigDialog() {
     <p class="hint small">包含所有已打开的普通窗口及其原生标签组。</p>
     <div class="detail-row">
       <label><input type="checkbox" value="contrast" disabled> 同一业务的不同环境使用高对比色</label>
-      <label><input type="checkbox" value="highlight" disabled> 为新规则组启用页面内标识</label>
+      <label><input type="checkbox" value="marker" disabled> 为新规则组启用页面内标识</label>
     </div>
     <label class="field">提示词（可编辑）
       <textarea rows="18" spellcheck="false" disabled></textarea>

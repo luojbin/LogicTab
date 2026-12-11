@@ -1,23 +1,21 @@
 /**
  * LogicTab 页面内标识规格（纯函数）
  *
- * 一条规则可以附带一个 highlight 配置：
+ * 一条规则可以附带一个 marker 配置：
  *   enabled            是否在该分组的页面上显示标识
  *   border.sides       哪些边显示边框（top/right/bottom/left）
  *   border.width       边框宽度（px）
  *   border.opacity     边框不透明度（0–100，默认 100，即不透明）
- *   banner.positions   banner 位置：上下左右 + 四个角（角上为斜向 banner）
- *   banner.size        banner 厚度 / 长度基准（px）
- *   banner.fontSize    banner 文字大小（px）
- *   banner.opacity     banner 不透明度（0–100，默认 60）
- *
- * 兼容早期写法：若高层有 `highlight.opacity`，会作为两部分的兜底值。
+ *   nameplate.positions   nameplate 位置：上下左右 + 四个角（角上为斜向 nameplate）
+ *   nameplate.size        nameplate 厚度 / 长度基准（px）
+ *   nameplate.fontSize    nameplate 文字大小（px）
+ *   nameplate.opacity     nameplate 不透明度（0–100，默认 60）
  *
  * 本文件不依赖浏览器 API，background 与 content script 共用，
  * 配置页也用它把规则规范成可渲染的规格。
  */
 const BORDER_SIDES = ['top', 'right', 'bottom', 'left'];
-const BANNER_POSITIONS = [
+const NAMEPLATE_POSITIONS = [
   'top',
   'right',
   'bottom',
@@ -31,15 +29,15 @@ const BANNER_POSITIONS = [
 const LIMITS = {
   borderWidth: { min: 1, max: 24, fallback: 4 },
   borderOpacity: { min: 0, max: 100, fallback: 100 },
-  bannerSize: { min: 8, max: 160, fallback: 28 },
+  nameplateSize: { min: 8, max: 160, fallback: 28 },
   fontSize: { min: 8, max: 32, fallback: 14 },
-  bannerOpacity: { min: 0, max: 100, fallback: 60 }
+  nameplateOpacity: { min: 0, max: 100, fallback: 60 }
 };
 
-const DEFAULT_HIGHLIGHT = {
+const DEFAULT_MARKER = {
   enabled: false,
   border: { sides: ['top', 'right', 'bottom', 'left'], width: 4, opacity: 100 },
-  banner: { positions: ['topLeft'], size: 28, fontSize: 14, opacity: 60 }
+  nameplate: { positions: ['topLeft'], size: 28, fontSize: 14, opacity: 60 }
 };
 
 function clampInt(value, limits) {
@@ -63,17 +61,17 @@ function uniqueKnown(values, allowed) {
 }
 
 /**
- * 把规则上的 highlight 规范成可直接渲染的规格。
+ * 把规则上的 marker 规范成可直接渲染的规格。
  * 缺字段、越界数值、未知位置都在这里收敛，渲染层不再做判断。
  */
-function normalizeHighlight(rule) {
-  // 完全没有配置时（新建分组）用默认规格：四边边框 + 左上角 banner
-  if (!rule || rule.highlight === undefined || rule.highlight === null) {
-    return JSON.parse(JSON.stringify(DEFAULT_HIGHLIGHT));
+function normalizeMarker(rule) {
+  // 完全没有配置时（新建分组）用默认规格：四边边框 + 左上角 nameplate
+  if (!rule || rule.marker === undefined || rule.marker === null) {
+    return JSON.parse(JSON.stringify(DEFAULT_MARKER));
   }
-  const raw = typeof rule.highlight === 'object' ? rule.highlight : {};
+  const raw = typeof rule.marker === 'object' ? rule.marker : {};
   const border = raw.border && typeof raw.border === 'object' ? raw.border : {};
-  const banner = raw.banner && typeof raw.banner === 'object' ? raw.banner : {};
+  const nameplate = raw.nameplate && typeof raw.nameplate === 'object' ? raw.nameplate : {};
 
   return {
     enabled: raw.enabled === true,
@@ -82,22 +80,22 @@ function normalizeHighlight(rule) {
       width: clampInt(border.width, LIMITS.borderWidth),
       opacity: clampInt(border.opacity, LIMITS.borderOpacity)
     },
-    banner: {
-      positions: uniqueKnown(banner.positions, BANNER_POSITIONS),
-      size: clampInt(banner.size, LIMITS.bannerSize),
-      fontSize: clampInt(banner.fontSize, LIMITS.fontSize),
-      opacity: clampInt(banner.opacity, LIMITS.bannerOpacity)
+    nameplate: {
+      positions: uniqueKnown(nameplate.positions, NAMEPLATE_POSITIONS),
+      size: clampInt(nameplate.size, LIMITS.nameplateSize),
+      fontSize: clampInt(nameplate.fontSize, LIMITS.fontSize),
+      opacity: clampInt(nameplate.opacity, LIMITS.nameplateOpacity)
     }
   };
 }
 
 /** 是否真的需要往页面里塞东西。 */
-function hasVisibleHighlight(rule) {
-  const spec = normalizeHighlight(rule);
-  return spec.enabled && (spec.border.sides.length > 0 || spec.banner.positions.length > 0);
+function hasVisibleMarker(rule) {
+  const spec = normalizeMarker(rule);
+  return spec.enabled && (spec.border.sides.length > 0 || spec.nameplate.positions.length > 0);
 }
 
-/** 相对亮度，用于决定 banner 文字用深色还是浅色。 */
+/** 相对亮度，用于决定 nameplate 文字用深色还是浅色。 */
 function luminance(hex) {
   const value = String(hex || '').replace('#', '');
   if (value.length !== 6) return 0;
@@ -125,10 +123,10 @@ function borderStyle(side, width) {
 }
 
 /**
- * banner 长度：按尺寸与文字长度估算，四角会额外加长以便端头伸出边缘。
+ * nameplate 长度：按尺寸与文字长度估算，四角会额外加长以便端头伸出边缘。
  * limits 用于调整下限/上限——配置页的小预览会传入更小的值，让斜带更贴近角部。
  */
-function bannerMetrics(text, size, fontSize, limits) {
+function nameplateMetrics(text, size, fontSize, limits) {
   const label = typeof text === 'string' ? text : '';
   const minLength = limits && Number.isFinite(limits.minLength) ? limits.minLength : 120;
   const maxLength = limits && Number.isFinite(limits.maxLength) ? limits.maxLength : 420;
@@ -138,10 +136,10 @@ function bannerMetrics(text, size, fontSize, limits) {
 }
 
 /**
- * banner 的定位样式（不含 position / 背景色 / 字体，由调用方补）。
+ * nameplate 的定位样式（不含 position / 背景色 / 字体，由调用方补）。
  * 上下左右贴边并随文字收缩、内侧圆角；四角为 45° 斜带，两端越过边缘。
  */
-function bannerStyle(position, text, size, fontSize, limits) {
+function nameplateStyle(position, text, size, fontSize, limits) {
   const radius = Math.max(6, Math.round(size * 0.35));
 
   if (position === 'top' || position === 'bottom') {
@@ -170,7 +168,7 @@ function bannerStyle(position, text, size, fontSize, limits) {
     };
   }
 
-  const { baseLength, length } = bannerMetrics(text, size, fontSize, limits);
+  const { baseLength, length } = nameplateMetrics(text, size, fontSize, limits);
   // 斜带中心到两条边的距离按 baseLength 算，长度放大后端头会伸到边缘之外
   const centerInset = baseLength * 0.3536;
   const alongEdge = centerInset - length / 2;
@@ -195,14 +193,14 @@ function bannerStyle(position, text, size, fontSize, limits) {
 
 export {
   BORDER_SIDES,
-  BANNER_POSITIONS,
+  NAMEPLATE_POSITIONS,
   LIMITS,
-  DEFAULT_HIGHLIGHT,
-  normalizeHighlight,
-  hasVisibleHighlight,
+  DEFAULT_MARKER,
+  normalizeMarker,
+  hasVisibleMarker,
   borderStyle,
-  bannerMetrics,
-  bannerStyle,
+  nameplateMetrics,
+  nameplateStyle,
   luminance,
   textColorFor
 };

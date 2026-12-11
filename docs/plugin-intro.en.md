@@ -1,12 +1,12 @@
 # LogicTab — Plugin Overview
 
-LogicTab (Chinese name: 罗集) is a local tab manager for Firefox, Chrome, and Edge. Shared URL rules group and color tabs, highlight pages, and rewrite titles. It makes no network requests and uploads no data.
+LogicTab (Chinese name: 罗集) is a local tab manager for Firefox, Chrome, and Edge. Shared URL rules group and color tabs, mark pages, and rewrite titles. It makes no network requests and uploads no data.
 
 ## Features
 
 - Auto-grouping: match URLs in rule order, set group names and colors. Creation thresholds count ungrouped matches in the same window; existing same-name groups accept tabs directly. Tabs moved by the extension expand their target group.
 - Rule management: a visual two-column settings page with per-rule toggles, duplication, drag-and-drop priority, and rule drafts generated from groups in the current window.
-- In-page markers: optional colored borders and group name indicators to distinguish development, test, and production environments.
+- In-page markers: optional colored borders and group nameplates to distinguish development, test, and production environments.
 - Title rewriting: generate a complete new title from the first matching rule, with combined title and URL captures, global-priority rules, quick renaming, saved title/URL test cases, and retries when titles or URLs change.
 - Toolbar popup: show an action menu by default for regrouping, collapsing groups, finding duplicates, and renaming tabs, or run a configured action directly. Show its result for 3 seconds before fading and closing, and provide a settings shortcut.
 - Groups first: optionally move groups to the front and ungrouped tabs to the back without changing group membership or relative order.

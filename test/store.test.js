@@ -212,36 +212,36 @@ test('导入开发期旧版本文件会被拒绝', () => {
   assert.match(result.errors.join('\n'), /schemaVersion/);
 });
 
-test('highlight：非法结构与越界数值被拒绝', () => {
+test('marker：非法结构与越界数值被拒绝', () => {
   const config = validConfig();
-  config.rules[0].highlight = {
+  config.rules[0].marker = {
     enabled: 'yes',
     border: { sides: 'top', width: 99 },
-    banner: { positions: [1], size: 999, fontSize: 2 }
+    nameplate: { positions: [1], size: 999, fontSize: 2 }
   };
 
   const result = validateConfig(config);
   assert.equal(result.ok, false);
   const joined = result.errors.join('\n');
-  assert.match(joined, /highlight\.enabled/);
-  assert.match(joined, /highlight\.border\.sides/);
-  assert.match(joined, /highlight\.border\.width/);
-  assert.match(joined, /highlight\.banner\.positions/);
-  assert.match(joined, /highlight\.banner\.size/);
-  assert.match(joined, /highlight\.banner\.fontSize/);
+  assert.match(joined, /marker\.enabled/);
+  assert.match(joined, /marker\.border\.sides/);
+  assert.match(joined, /marker\.border\.width/);
+  assert.match(joined, /marker\.nameplate\.positions/);
+  assert.match(joined, /marker\.nameplate\.size/);
+  assert.match(joined, /marker\.nameplate\.fontSize/);
 });
 
-test('highlight：合法配置通过校验', () => {
+test('marker：合法配置通过校验', () => {
   const config = validConfig();
-  config.rules[0].highlight = {
+  config.rules[0].marker = {
     enabled: true,
     border: { sides: ['top', 'left'], width: 8 },
-    banner: { positions: ['topLeft', 'bottomRight'], size: 36, fontSize: 15 }
+    nameplate: { positions: ['topLeft', 'bottomRight'], size: 36, fontSize: 15 }
   };
   assert.equal(validateConfig(config).ok, true);
 });
 
-test('buildConfigFromRules：保留 highlight / titleRule 并规范化字段（回归）', () => {
+test('buildConfigFromRules：保留 marker / titleRule 并规范化字段（回归）', () => {
   const config = buildConfigFromRules( [
     {
       id: 'dev',
@@ -250,10 +250,10 @@ test('buildConfigFromRules：保留 highlight / titleRule 并规范化字段（�
       minTabs: undefined,
       note: '  本地  ',
       patterns: [' *://localhost:*/* ', ''],
-      highlight: {
+      marker: {
         enabled: true,
         border: { sides: ['top'], width: 6 },
-        banner: { positions: ['topRight'], size: 30, fontSize: 15 }
+        nameplate: { positions: ['topRight'], size: 30, fontSize: 15 }
       },
       titleRule: {
         enabled: true,
@@ -270,7 +270,7 @@ test('buildConfigFromRules：保留 highlight / titleRule 并规范化字段（�
   assert.equal(config.rules[0].note, '本地');
   assert.equal(config.rules[0].tabGroup.minTabs, 1);
   assert.deepEqual(config.rules[0].patterns, ['*://localhost:*/*']);
-  assert.equal(config.rules[0].highlight.enabled, true, 'highlight 不能在组装时丢失');
+  assert.equal(config.rules[0].marker.enabled, true, 'marker 不能在组装时丢失');
   assert.equal(config.rules[0].titleRule.enabled, true, 'titleRule 不能在组装时丢失');
   assert.equal(config.rules[0].titleRule.rules[0].titlePattern, '^(.*)$');
   assert.equal(config.rules[0].titleRule.rules[0].replacement, '[T] X ${title.1}');
@@ -278,11 +278,11 @@ test('buildConfigFromRules：保留 highlight / titleRule 并规范化字段（�
   assert.equal(validateConfig(config).ok, true);
 });
 
-test('buildConfigFromRules：没有 highlight 时不凭空补字段', () => {
+test('buildConfigFromRules：没有 marker 时不凭空补字段', () => {
   const config = buildConfigFromRules( [
     { id: 'x', name: 'X', patterns: ['*://x/*'] }
   ]);
-  assert.equal('highlight' in config.rules[0], false);
+  assert.equal('marker' in config.rules[0], false);
   assert.equal('titleRule' in config.rules[0], false);
   assert.equal(validateConfig(config).ok, true);
 });
@@ -314,24 +314,24 @@ test('titleRule：空 pattern 被拒绝', () => {
   assert.match(result.errors.join('\n'), /标题条件和 URL 条件至少填写一个正则/);
 });
 
-test('highlight：边框与 banner 的不透明度各自校验 0~100', () => {
+test('marker：边框与 nameplate 的不透明度各自校验 0~100', () => {
   const bad = validConfig();
-  bad.rules[0].highlight = {
+  bad.rules[0].marker = {
     enabled: true,
     border: { opacity: 150 },
-    banner: { opacity: -5 }
+    nameplate: { opacity: -5 }
   };
   const badResult = validateConfig(bad);
   assert.equal(badResult.ok, false);
   const joined = badResult.errors.join('\n');
-  assert.match(joined, /highlight\.border\.opacity/);
-  assert.match(joined, /highlight\.banner\.opacity/);
+  assert.match(joined, /marker\.border\.opacity/);
+  assert.match(joined, /marker\.nameplate\.opacity/);
 
   const good = validConfig();
-  good.rules[0].highlight = {
+  good.rules[0].marker = {
     enabled: true,
     border: { opacity: 100 },
-    banner: { opacity: 35 }
+    nameplate: { opacity: 35 }
   };
   assert.equal(validateConfig(good).ok, true);
 });
@@ -571,6 +571,29 @@ test('schema 1 → 2：群组旧字段迁移，三种读取路径一致，不修
   assert.equal(JSON.stringify(raw), before);
 });
 
+test('schema 1 → 2：页内标识迁移保留边框和组名标识，导出只含新字段', () => {
+  const border = { sides: ['left'], width: 7, opacity: 81 };
+  const nameplate = { positions: ['right', 'bottomLeft'], size: 35, fontSize: 16, opacity: 48 };
+  const raw = { schemaVersion: 1, rules: [{
+    id: 'a', name: 'A', patterns: ['https://a/*'],
+    highlight: { enabled: true, border, banner: nameplate }
+  }] };
+  const input = JSON.stringify(raw);
+  for (const result of [validateConfig(raw), parseConfigText(input), parseConfigText(input, { rulesOnly: true })]) {
+    assert.equal(result.ok, true, result.errors?.join('\n'));
+    const rule = result.config.rules[0];
+    assert.deepEqual(rule.marker, { enabled: true, border, nameplate });
+    assert.equal(Object.hasOwn(rule, 'highlight'), false);
+    const exported = buildConfigFromRules(result.config.rules);
+    assert.equal(exported.schemaVersion, 2);
+    assert.deepEqual(parseConfigText(JSON.stringify(exported)).config, exported);
+    assert.deepEqual(exported.rules[0].marker, { enabled: true, border, nameplate });
+  }
+  assert.equal(JSON.stringify(raw), input);
+  raw.rules[0].highlight.banner = null;
+  assert.match(validateConfig(raw).errors.join('\n'), /marker\.nameplate/);
+});
+
 test('schema 2：tabGroup 缺省合法，完整构建与禁用状态导入导出保留，字段类型严格校验', () => {
   const config = buildConfigFromRules([{ id: 'a', name: 'A', patterns: ['https://a/*'], tabGroup: { enabled: false, minTabs: 3, collapsed: true, strictMode: true } }]);
   assert.equal(config.schemaVersion, 2);
@@ -625,7 +648,7 @@ test('命名规则校验：显示规则组名和条目序号，结构化索引�
 test('普通字段和重名校验：包含结构化位置，原有字符串错误仍可用', () => {
   const result = validateConfig({ schemaVersion: 2, rules: [
     { id: 'a', name: 'A', patterns: ['https://a/*'] },
-    { id: 'b', name: 'A', patterns: ['https://b/*'], tabGroup: { minTabs: 0 }, highlight: { border: { width: 0 }, banner: { fontSize: 99 } } }
+    { id: 'b', name: 'A', patterns: ['https://b/*'], tabGroup: { minTabs: 0 }, marker: { border: { width: 0 }, nameplate: { fontSize: 99 } } }
   ] });
   assert.equal(result.ok, false);
   assert.ok(result.errors.every(message => typeof message === 'string'));

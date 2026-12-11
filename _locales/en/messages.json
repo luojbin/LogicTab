@@ -3,7 +3,7 @@
     "message": "LogicTab"
   },
   "extensionDescription": {
-    "message": "Rule-based tab manager: auto-group tabs, color groups, highlight pages, and rewrite tab titles."
+    "message": "Rule-based tab manager: auto-group tabs, color groups, mark pages, and rewrite tab titles."
   },
   "actionTitle": {
     "message": "LogicTab: Rule-based tab management"

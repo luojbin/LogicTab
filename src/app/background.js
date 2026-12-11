@@ -13,7 +13,7 @@ import * as Rules from '../core/rules.js';
 import * as Store from './store.js';
 import * as Actions from './actions.js';
 import * as Logger from '../core/logger.js';
-import * as Highlight from '../core/highlight.js';
+import * as Marker from '../core/marker.js';
 
 /**
  * LogicTab 后台调度
@@ -134,12 +134,12 @@ function describeSteps(steps) {
     (step) => step.urlMatched && step.thresholdMet === false
   );
   if (belowThreshold) {
-    return `${belowThreshold.ruleId} 数量不足（${belowThreshold.count}/${belowThreshold.minTabs}）`;
+    return `${belowThreshold.ruleName || belowThreshold.ruleId} 数量不足（${belowThreshold.count}/${belowThreshold.minTabs}）`;
   }
 
   const urlMissed = steps.filter((step) => step.urlMatched === false);
   if (urlMissed.length > 0) {
-    return `${urlMissed.map((step) => step.ruleId).join('、')} 的匹配路径都没命中`;
+    return `${urlMissed.map((step) => step.ruleName || step.ruleId).join('、')} 的匹配路径都没命中`;
   }
   return '没有可用规则';
 }
@@ -189,8 +189,9 @@ async function processTab(tab, rules, allTabs) {
     return;
   }
 
+  const detail = { tabId: tab.id, ruleId: matched.ruleId, ruleName: matched.rule.name };
   if (!matched.groupEnabled) {
-    Logger.info('已确定规则归属，未执行标签页群组', { tabId: tab.id, ruleId: matched.ruleId, steps });
+    Logger.info('已确定规则归属，未执行标签页群组', { ...detail, steps });
     return false;
   }
 
@@ -199,19 +200,18 @@ async function processTab(tab, rules, allTabs) {
   const tabIds = matched.minTabs > 1 ? matched.tabIds : [tab.id];
   const results = await Actions.apply(matched.rule, tab, { tabs: allTabs, tabIds, rules });
   if (results.some(result => result.reason === 'below-threshold')) {
-    Logger.info('已确定规则归属，未执行标签页群组', { tabId: tab.id, ruleId: matched.ruleId, steps, results });
+    Logger.info('已确定规则归属，未执行标签页群组', { ...detail, steps, results });
     return false;
   }
   automaticGroupsNamed(results, tab.windowId, matched.rule.name);
   const failed = results.filter((r) => r.ok === false);
 
   if (failed.length > 0) {
-    Logger.error('动作执行失败', { tabId: tab.id, ruleId: matched.ruleId, results });
+    Logger.error('动作执行失败', { ...detail, results });
   } else {
     Logger.info('命中规则并执行动作', {
-      tabId: tab.id,
+      ...detail,
       url: tab.url,
-      ruleId: matched.ruleId,
       results
     });
   }
@@ -233,7 +233,7 @@ async function flush() {
     configLogged = true;
     Logger.info(
       `生效配置：${source === 'storage' ? '来自 storage' : '内置默认'}，规则 ${config.rules.length} 条`,
-      { rules: config.rules.map((rule) => rule.id) }
+      { rules: config.rules.map(({ id, name }) => ({ id, name })) }
     );
   }
 
@@ -254,7 +254,6 @@ async function flush() {
         if (orderOnly) continue;
         if (await enforceStrictGroup(browser, config, tab)) {
           orderNeeded = true;
-          Logger.info('严格模式：网址不匹配当前分组，已移出', { tabId: tab.id, groupId: tab.groupId });
           continue;
         }
         if (isIgnorable(tab.url || tab.pendingUrl)) continue;
@@ -422,7 +421,7 @@ async function collapseGroups(mode, config, windowId) {
       collapsed += 1;
     } catch (err) {
       // 单个分组失败不影响其他分组
-      Logger.warn('折叠分组失败', { groupId: group.id, error: String(err) });
+      Logger.warn('折叠分组失败', { groupId: group.id, groupName: group.title, error: String(err) });
     }
   }
 
@@ -557,16 +556,17 @@ async function resolvePageStyle(tab, url) {
   const pseudoTab = { id: -1, windowId, url: targetUrl, groupId: -1 };
 
   const { matched } = Rules.explain(pseudoTab, config.rules, { windowId });
-  const highlight = Highlight.normalizeHighlight(matched?.rule);
+  const marker = Marker.normalizeMarker(matched?.rule);
   const titleRule = effectiveTitleRule(config.globalTitleRule, matched?.rule?.titleRule, targetUrl);
-  const needsHighlight =
-    highlight.enabled && (highlight.border.sides.length > 0 || highlight.banner.positions.length > 0);
+  const needsMarker =
+    marker.enabled && (marker.border.sides.length > 0 || marker.nameplate.positions.length > 0);
   const needsTitle = titleRule.enabled && titleRule.rules.some((entry) => entry.titlePattern.trim() !== '' || entry.urlPattern.trim() !== '');
 
-  if (!needsHighlight && !needsTitle) {
+  if (!needsMarker && !needsTitle) {
     Logger.info('页面标识查询：分组未启用页面内标识或标题规则', {
       url: targetUrl,
-      ruleId: matched?.ruleId
+      ruleId: matched?.ruleId,
+      ruleName: matched?.rule.name
     });
     return null;
   }
@@ -574,7 +574,8 @@ async function resolvePageStyle(tab, url) {
   Logger.info('页面标识查询：返回配置', {
     url: targetUrl,
     ruleId: matched?.ruleId || '__global-title__',
-    highlight: needsHighlight,
+    ruleName: matched?.rule.name || '全局标题规则',
+    marker: needsMarker,
     title: needsTitle
   });
 
@@ -582,7 +583,7 @@ async function resolvePageStyle(tab, url) {
     ruleId: matched?.ruleId || '__global-title__',
     name: matched?.rule?.name || '',
     colorHex: Store.colorHexOf(matched?.rule, config.colorTheme, config.customColorThemes),
-    highlight,
+    marker,
     titleRule
   };
 }
@@ -706,7 +707,7 @@ const Debug = {
       Logger.error('配置未保存：校验失败', result.errors);
       return result;
     }
-    Logger.info('配置已保存', { rules: config.rules.map((rule) => rule.id) });
+    Logger.info('配置已保存', { rules: result.config.rules.map(({ id, name }) => ({ id, name })) });
     const sync = await syncAll();
     return { ...result, sync };
   },

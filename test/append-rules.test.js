@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appendRules } from '../src/core/append-rules.js';
 
-const rule=(id,name)=>({id,name,enabled:true,patterns:['https://example.com/*'],highlight:{enabled:true,border:{sides:['top']}}});
+const rule=(id,name)=>({id,name,enabled:true,patterns:['https://example.com/*'],marker:{enabled:true,border:{sides:['top']}}});
 
 test('追加规则：保留全局设置及现有顺序，副本数据相互独立',()=>{
   const current={schemaVersion:1,language:'en',strictMode:true,clickAction:'syncCollapseAll',showActionResult:false,rules:[rule('a','工作')]};
@@ -11,7 +11,7 @@ test('追加规则：保留全局设置及现有顺序，副本数据相互独�
   const merged=appendRules(current,imported,()=> 'new-id');
   assert.deepEqual({...merged,rules:[]},{...current,rules:[]});
   assert.deepEqual(merged.rules,[...current.rules,...imported]);
-  merged.rules[1].highlight.border.sides.push('bottom');
+  merged.rules[1].marker.border.sides.push('bottom');
   merged.rules[1].titleRule.rules[0].replacement='changed';
   assert.deepEqual({current,imported},original);
 });
