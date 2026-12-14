@@ -11,19 +11,17 @@
 
 > 自 **2.0.0** 起，插件由 **TabPilot** 更名为 **LogicTab**，中文名为 **罗集**。已发布的 1.x 版本仍使用旧名。2.0.0 使用新的扩展 ID 和存储键，不自动继承旧版配置；请先从旧版本导出 JSON，再导入 LogicTab。
 
-> 本文对应 **2.0.0**。开发进度见 [开发计划](docs/development-plan.md)。
-
 > 从源码构建、调试及发布见 [CONTRIBUTING.md](CONTRIBUTING.md)；产品需求与验收见 [docs/PRD.md](docs/PRD.md)；配置文件格式与历史版本见 [schema-reference](docs/schema-reference.md)。
 
 ---
 
 ## 安装
 
-可从下列商店条目安装，也可使用本地文件。Firefox 和 Edge 商店均已上架 1.2.0；本文介绍的 2.0.0 功能需使用对应版本。
+2.0.0 已在 Chrome、Edge 和 Firefox 三浏览器商店上架（2026-12-14）。也可使用本地文件安装。
 
 ### Firefox
 
-**商店安装**：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/)（版本：**1.2.0**）。
+**商店安装**：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/logictab/)（版本：**2.0.0**，已上架）。
 
 **从文件安装已签名版本**：
 
@@ -35,7 +33,7 @@
 
 ### Edge
 
-**商店安装**：[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn)（版本：**1.2.0**）。
+**商店安装**：[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/logictab/fpeapdplklcadielbgeofcjbbhacdipe)（版本：**2.0.0**，已上架）。
 
 **从 zip 包解压安装**：
 
@@ -44,7 +42,11 @@
 3. 打开「开发人员模式」
 4. 点「加载解压缩的扩展」，选择解压后的目录
 
-> Chrome 使用 `logictab-<version>-chrome.zip`，步骤相同（`chrome://extensions`）。解压后的目录不要删除或移动，否则扩展会失效。
+### Chrome
+
+**商店安装**：[Chrome Web Store](https://chromewebstore.google.com/detail/logictab/hgcfkgeffbaeenenmnjfnbfbdnipjnpo)（版本：**2.0.0**，已上架）。
+
+本地安装使用 `logictab-<version>-chrome.zip`，步骤同 Edge（扩展页地址为 `chrome://extensions`）。解压后的目录不要删除或移动，否则扩展会失效。
 
 从源码构建、临时加载与调试见 [开发指南](CONTRIBUTING.md#加载与调试)。
 

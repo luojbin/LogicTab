@@ -1,6 +1,6 @@
 # LogicTab（罗集）开发指南
 
-本文面向开发者和源码审核人员，说明架构、构建、测试、调试与发布流程。功能用法见 [README](README.md)，需求、范围和验收标准见 [PRD](docs/PRD.md)。
+本文面向开发者和源码审核人员，说明架构、构建、测试、调试与发布流程。功能用法见 [README](README.md)，需求、范围和验收标准见 [PRD](docs/PRD.md)，任务与状态见 [Backlog](docs/BACKLOG.md)。
 
 ## 环境与快速开始
 
@@ -67,7 +67,7 @@ dist/                  浏览器加载目录（不提交 Git）
 output/                扩展 ZIP 等本地产物（不提交 Git）
 ```
 
-规则引擎只接收 tab、规则和上下文，不直接调用浏览器 API。后台将匹配结果交给动作层执行；存储层负责配置读写与校验。配置格式的公开约定见 [PRD 数据模型](docs/PRD.md#5-数据模型)，当前为 `schemaVersion: 2`。
+规则引擎只接收 tab、规则和上下文，不直接调用浏览器 API。后台将匹配结果交给动作层执行；存储层负责配置读写与校验。配置格式的公开约定见 [PRD 数据模型](docs/PRD.md#10-数据模型)，当前为 `schemaVersion: 2`。
 
 四个入口运行在独立环境：后台、配置页、popup、各网页的内容脚本。它们不共享模块状态；跨环境使用 `runtime.sendMessage` 和 `storage.onChanged` 通信。后台处理 `sync-all`、`page-style`、`toolbar-execute`、`manual-group-*` 和 `quick-rename-*` 消息，配置变化后向页面发送 `logictab:refresh`。设置页的从窗口生成规则直接读取浏览器 API，只写页面草稿，不借用图标动作。
 
@@ -119,7 +119,7 @@ npm run build:edge     # 仅 Edge
 | 消息响应 | 后台使用 `sendResponse` + `return true` 异步回复 |
 | 分组 API | 自动归组使用动作层；分组前置使用 tabGroups.move 整组移动，严格模式使用 tabs.ungroup；需实测成员、顺序、折叠和窗口隔离 |
 | 图标右键选项 | Firefox 使用 menus 权限创建 action 上下文菜单；Chromium 使用 options_ui 提供的默认入口 |
-| 标签页快捷重命名 | Firefox 复用 menus，Chromium 声明 contextMenus；tab 上下文 Chrome 150 起支持，旧版注册失败安全降级，Edge 待实测；复用普通工具栏 popup；右键目标按窗口暂存，popup 读取后消费，不触发工具栏动作或自动关闭计时 |
+| 标签页快捷重命名 | Firefox 复用 menus，Chromium 声明 contextMenus；tab 上下文 Chrome 150 起支持，旧版注册失败安全降级，Edge 已验证通过；复用普通工具栏 popup；右键目标按窗口暂存，popup 读取后消费，不触发工具栏动作或自动关闭计时 |
 | 自动打开 popup | 后台打开要求 Firefox 149+ / Chromium 127+；旧版或失败时显示角标，引导点击图标，不提升最低版本 |
 
 后台打开 popup 的版本边界见 [Firefox 官方说明](https://blog.mozilla.org/addons/2026/04/23/webextensions-api-changes-firefox-149-152/) 和 [Chromium action.openPopup](https://developer.chrome.com/docs/extensions/reference/api/action#method-openPopup)。这不影响用户直接点击图标打开 popup。
@@ -170,7 +170,7 @@ npm run build:edge     # 仅 Edge
 
 正式 schema 1 在读取及两种导入时直接迁移至 2；旧规则的 minTabs / strictMode 移入 tabGroup，collapsed 忽略并清理，默认 enabled 为 true。schema 1 还会先迁移旧标题字段至双来源结构。旧 globalEnabled 忽略并移除，过渡全局严格模式补齐缺省的规则值。追加导入忽略全局设置；新导出使用 schema 2，不保证能导入旧插件。schema 2 以本节和当前源码为准。
 
-字段含义、取值范围和校验规则见 [PRD 数据模型](docs/PRD.md#5-数据模型)；校验入口是 `src/app/store.js` 的 `validateConfig`。`schemaVersion` 只在配置结构不兼容变更时递增，与插件版本号解耦；`marker` / `titleRule` 缺省时由配置页按默认值补齐。
+字段含义、取值范围和校验规则见 [PRD 数据模型](docs/PRD.md#10-数据模型)；校验入口是 `src/app/store.js` 的 `validateConfig`。`schemaVersion` 只在配置结构不兼容变更时递增，与插件版本号解耦；`marker` / `titleRule` 缺省时由配置页按默认值补齐。
 
 ## 测试与本地验证
 
@@ -225,7 +225,7 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
 9. 组内严格模式：独立启停、旧全局值迁移与显式组内值优先；协议/端口/路径/重定向/SPA 导航、已停用规则和纯手动组、固定标签、过期导航事件，以及与拖入询问组合使用。
 10. JSON：替换/追加双按钮、高亮追加、替换确认提醒旧配置丢失、导入成功后的重新分组指引；追加导入忽略文件全局设置、名称/id 连续冲突、空文件、非法数据、取消、当前未保存修改处理。
 11. 显式重新分组：跨组应用规则、清理规则指定群组中不匹配任何规则的网页；保留其他手动群组、固定标签及内部页，执行前重读归属与 URL。
-12. Firefox / Chrome / Edge 分别记录浏览器版本和结果，重启后验证配置及后台唤醒。已确认的阶段性结果和最终集成待办见 [开发计划](docs/development-plan.md#验证状态)。
+12. Firefox / Chrome / Edge 分别记录浏览器版本和结果，重启后验证配置及后台唤醒。2.0.0 已完成三浏览器验证，记录见 [PRD 验证记录](docs/PRD.md#123-验证记录)。
 
 ## 后台控制台调试
 
@@ -273,7 +273,7 @@ node --test --test-isolation=none test/append-rules.test.js test/copy-rule.test.
 
 ## 发布与 Mozilla 源码审核
 
-已发布 1.2.0 的商店地址：[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/tabpilot-firefox/)、[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/tabpilot/cdjpnbjccmeddhagmbbgjcckjfnofbbn)。当前版本的发布状态见 [开发计划](docs/development-plan.md#已登记发布渠道)。
+2.0.0 发布渠道：[Chrome Web Store](https://chromewebstore.google.com/detail/logictab/hgcfkgeffbaeenenmnjfnbfbdnipjnpo)、[Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/logictab/fpeapdplklcadielbgeofcjbbhacdipe)、[Firefox AMO](https://addons.mozilla.org/zh-CN/firefox/addon/logictab/) 均已上架。状态更新于 2026-12-14，详见 [PRD 发布渠道](docs/PRD.md#125-发布渠道)。
 
 版本号只在 `package.json` 中维护，由构建脚本注入 manifest。manifest、配置页与 ZIP 文件名均使用 package.json 中的同一个数字版本，不添加预发布后缀或 version_name。配置格式版本 `schemaVersion` 独立维护，不能随插件版本机械递增。
 

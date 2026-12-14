@@ -30,4 +30,4 @@ HTTP/HTTPS content scripts provide page markers and title rewriting. Firefox use
 
 Automatically opening a popup after grouping requires Firefox 149+ / Chromium 127+. Older versions or failed attempts use a badge so users can click the icon to respond. Core features support Firefox 140+ / Chromium 116+.
 
-No network requests, uploads, analytics, or telemetry. Before sharing prompts with an AI, you can redact sensitive titles, URLs, and configuration data. Config and pending confirmations stay on the device; logs remain in memory and the console. See the [development plan](development-plan.md) for current source features and browser validation; this overview does not indicate store release status.
+No network requests, uploads, analytics, or telemetry. Before sharing prompts with an AI, you can redact sensitive titles, URLs, and configuration data. Config and pending confirmations stay on the device; logs remain in memory and the console. See the [PRD](PRD.md) for current source features and browser validation; this overview does not indicate store release status.
